@@ -27,6 +27,8 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - name: Instalar dependencias
         run: npm ci
+      - name: Auditar dependencias (altas y críticas)
+        run: npm audit --audit-level=high
       - name: Ejecutar pruebas de integración
         run: npm test
 
@@ -45,5 +47,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Instalar dependencias
         run: npm ci
+      - name: Auditar dependencias (altas y críticas)
+        run: npm audit --audit-level=high
       - name: Compilar interfaz de producción
         run: npm run build
