@@ -28,6 +28,11 @@ dist/
 frontend/dist/
 build/
 
+# Pruebas E2E (Playwright): datos temporales y reportes
+frontend/e2e/.tmp/
+frontend/playwright-report/
+frontend/test-results/
+
 # Logs y archivos temporales
 npm-debug.log*
 yarn-debug.log*

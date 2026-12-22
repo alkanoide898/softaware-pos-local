@@ -51,3 +51,48 @@ jobs:
         run: npm audit --audit-level=high
       - name: Compilar interfaz de producción
         run: npm run build
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Instalar dependencias del backend
+        working-directory: backend
+        run: npm ci
+      - name: Instalar dependencias del frontend
+        working-directory: frontend
+        run: npm ci
+      - name: Instalar Chromium de Playwright
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Ejecutar pruebas E2E
+        working-directory: frontend
+        run: npm run test:e2e
+      - name: Publicar reporte de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
+
+  openapi:
+    name: OpenAPI (lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Validar especificación OpenAPI
+        run: npx --yes @redocly/cli@2.98.0 lint docs/openapi.yaml --skip-rule operation-4xx-response
