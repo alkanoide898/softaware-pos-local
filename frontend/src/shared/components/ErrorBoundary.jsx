@@ -1,5 +1,6 @@
 import React from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { BrandMark } from '../branding/BrandMark';
 
 /**
  * Captura errores de renderizado en React para evitar pantallas en blanco
@@ -29,27 +30,23 @@ export class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
-            <div className="mx-auto mb-4 w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
-              <AlertTriangle className="w-8 h-8" />
+        <div className="flex min-h-screen items-center justify-center bg-cream-100 p-4">
+          <div className="w-full max-w-md animate-pop-in rounded-[2rem] border-2 border-brand-100 bg-white p-8 text-center shadow-card">
+            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-[1.6rem] bg-blush shadow-[0_14px_26px_-16px_rgba(225,29,63,0.6)]">
+              <BrandMark className="h-14 w-14" />
             </div>
-            <h1 className="text-xl font-bold text-slate-900 mb-2">
+            <h1 className="mb-2 text-2xl font-bold text-ink-900">
               Algo salió mal en esta pantalla
             </h1>
-            <p className="text-slate-600 text-sm mb-6">
+            <p className="mb-6 text-sm font-medium leading-relaxed text-ink-600">
               El servidor local y los pedidos guardados están seguros. Recarga la pantalla para
               continuar trabajando.
             </p>
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-6 text-xs text-slate-500 break-words">
+            <div className="mb-6 break-words rounded-2xl border-2 border-brand-100 bg-cream-100 p-3 text-xs font-semibold text-ink-500">
               Detalle: {this.state.errorMessage}
             </div>
-            <button
-              type="button"
-              onClick={this.handleReload}
-              className="btn-touch w-full bg-brand-600 hover:bg-brand-700 text-white shadow-sm"
-            >
-              <RefreshCw className="w-5 h-5" />
+            <button type="button" onClick={this.handleReload} className="btn-touch btn-primary w-full">
+              <RefreshCw className="h-5 w-5" aria-hidden="true" />
               Recargar pantalla ahora
             </button>
           </div>

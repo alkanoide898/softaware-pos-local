@@ -25,9 +25,9 @@ export function RespaldosExportarTab({
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div className="text-sm min-w-0">
-              <div className="font-semibold text-slate-900">reporte-ventas.csv</div>
-              <div className="text-slate-500">
-                Periodo: <strong className="text-slate-700">{etiquetaRango}</strong> · incluye pedidos de todos los estados
+              <div className="font-semibold text-ink-900">reporte-ventas.csv</div>
+              <div className="text-ink-500">
+                Periodo: <strong className="text-ink-700">{etiquetaRango}</strong> · incluye pedidos de todos los estados
               </div>
             </div>
           </div>

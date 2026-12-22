@@ -27,7 +27,7 @@ export function OperacionTab({ data }) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500 mb-2">Caja</h2>
+        <h2 className="text-sm font-bold uppercase tracking-wide text-ink-500 mb-2">Caja</h2>
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
           <KpiCard label="Turnos cerrados" value={caja.turnos_cerrados} />
           <KpiCard
@@ -60,7 +60,7 @@ export function OperacionTab({ data }) {
                 key: 'observaciones',
                 label: 'Obs.',
                 render: (t) => (
-                  <span className="text-slate-600 block max-w-[12rem] truncate" title={t.observaciones}>
+                  <span className="text-ink-600 block max-w-[12rem] truncate" title={t.observaciones}>
                     {t.observaciones || '-'}
                   </span>
                 ),
@@ -71,10 +71,10 @@ export function OperacionTab({ data }) {
       </Section>
 
       <div>
-        <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500 mb-2">Movimientos de insumos</h2>
+        <h2 className="text-sm font-bold uppercase tracking-wide text-ink-500 mb-2">Movimientos de insumos</h2>
         <div className="grid grid-cols-3 gap-3 mb-5">
           {insumos.resumen.map((r) => {
-            const meta = TIPO_INSUMO[r.tipo] || { label: r.tipo, tone: 'text-slate-900' };
+            const meta = TIPO_INSUMO[r.tipo] || { label: r.tipo, tone: 'text-ink-900' };
             return <KpiCard key={r.tipo} label={meta.label} value={r.movimientos} tone={meta.tone} footer="movimientos" />;
           })}
         </div>
@@ -87,14 +87,14 @@ export function OperacionTab({ data }) {
               rowKey={(r) => r.insumo_id}
               rows={insumos.top_salidas}
               columns={[
-                { key: 'nombre', label: 'Insumo', render: (r) => <span className="font-semibold text-slate-900">{r.nombre}</span> },
+                { key: 'nombre', label: 'Insumo', render: (r) => <span className="font-semibold text-ink-900">{r.nombre}</span> },
                 { key: 'movimientos', label: 'Salidas', align: 'right' },
                 {
                   key: 'cantidad',
                   label: 'Cantidad total',
                   align: 'right',
                   render: (r) => (
-                    <span className="font-bold text-slate-900">
+                    <span className="font-bold text-ink-900">
                       {formatCantidad(r.cantidad)} {r.unidad}
                     </span>
                   ),

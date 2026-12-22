@@ -10,7 +10,7 @@ const ROLE_OPTIONS = [
 ];
 
 const inputClass =
-  'w-full px-4 py-3 text-base rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
+  'w-full px-4 py-3 text-base rounded-xl border border-brand-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
 
 /** Modal de edición de nombre y rol de un usuario interno (solo admin). */
 export function EditUserModal({ user, isSelf, onSave, onClose }) {
@@ -50,7 +50,7 @@ export function EditUserModal({ user, isSelf, onSave, onClose }) {
         {error && <Alert type="error">{error}</Alert>}
 
         <div>
-          <label htmlFor="edit-user-nombre" className="block text-xs font-semibold text-slate-600 uppercase mb-1">
+          <label htmlFor="edit-user-nombre" className="block text-xs font-semibold text-ink-600 uppercase mb-1">
             Nombre completo
           </label>
           <input
@@ -65,7 +65,7 @@ export function EditUserModal({ user, isSelf, onSave, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="edit-user-rol" className="block text-xs font-semibold text-slate-600 uppercase mb-1">
+          <label htmlFor="edit-user-rol" className="block text-xs font-semibold text-ink-600 uppercase mb-1">
             Rol asignado
           </label>
           <select
@@ -73,7 +73,7 @@ export function EditUserModal({ user, isSelf, onSave, onClose }) {
             value={rol}
             disabled={isSelf}
             onChange={(e) => setRol(e.target.value)}
-            className={`${inputClass} bg-white disabled:bg-slate-100 disabled:text-slate-500`}
+            className={`${inputClass} bg-white disabled:bg-cream-100 disabled:text-ink-500`}
           >
             {ROLE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -82,14 +82,14 @@ export function EditUserModal({ user, isSelf, onSave, onClose }) {
             ))}
           </select>
           {isSelf && (
-            <p className="mt-1.5 text-xs text-slate-500">
+            <p className="mt-1.5 text-xs text-ink-500">
               No puedes cambiar tu propio rol. Otro administrador debe hacerlo.
             </p>
           )}
         </div>
 
-        <div className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs text-slate-600">
-          El nombre de usuario <strong className="text-slate-800">@{user.username}</strong> no se
+        <div className="rounded-xl bg-cream-100 border border-brand-100 px-4 py-3 text-xs text-ink-600">
+          El nombre de usuario <strong className="text-ink-800">@{user.username}</strong> no se
           puede modificar. El rol se aplica de inmediato en la sesión activa del usuario.
         </div>
 
@@ -98,7 +98,7 @@ export function EditUserModal({ user, isSelf, onSave, onClose }) {
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+            className="btn-touch bg-white border border-brand-200 text-ink-700 hover:bg-brand-50"
           >
             Cancelar
           </button>

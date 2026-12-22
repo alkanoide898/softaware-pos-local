@@ -4,7 +4,7 @@ import { Alert } from '../../../shared/components/Alert';
 import { formatCLP } from '../../../shared/utils/formatters';
 
 const inputClass =
-  'w-full px-4 py-3 text-base rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
+  'w-full px-4 py-3 text-base rounded-xl border border-brand-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
 
 /** Modal de cierre de turno con cuadratura en vivo (contado - esperado). */
 export function CerrarCajaModal({ turno, onSave, onClose }) {
@@ -52,7 +52,7 @@ export function CerrarCajaModal({ turno, onSave, onClose }) {
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+            className="btn-touch bg-white border border-brand-200 text-ink-700 hover:bg-brand-50"
           >
             Cancelar
           </button>
@@ -60,7 +60,7 @@ export function CerrarCajaModal({ turno, onSave, onClose }) {
             type="submit"
             form="cerrar-caja-form"
             disabled={saving}
-            className="btn-touch bg-slate-900 hover:bg-slate-800 text-white"
+            className="btn-touch bg-ink-900 hover:bg-ink-800 text-white"
           >
             {saving ? 'Cerrando...' : 'Cerrar caja'}
           </button>
@@ -70,15 +70,15 @@ export function CerrarCajaModal({ turno, onSave, onClose }) {
       <form id="cerrar-caja-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error && <Alert type="error">{error}</Alert>}
 
-        <div className="flex items-baseline justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <span className="text-sm font-semibold text-slate-600">Efectivo esperado</span>
-          <span className="text-xl font-extrabold text-slate-900 tabular-nums">
+        <div className="flex items-baseline justify-between gap-3 p-3 rounded-xl bg-cream-100 border border-brand-100">
+          <span className="text-sm font-semibold text-ink-600">Efectivo esperado</span>
+          <span className="text-xl font-extrabold text-ink-900 tabular-nums">
             {formatCLP(turno.efectivo_esperado)}
           </span>
         </div>
 
         <div>
-          <label htmlFor="cc-contado" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="cc-contado" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Efectivo contado (CLP)
           </label>
           <input
@@ -105,8 +105,8 @@ export function CerrarCajaModal({ turno, onSave, onClose }) {
         )}
 
         <div>
-          <label htmlFor="cc-obs" className="block text-sm font-semibold text-slate-700 mb-1.5">
-            Observaciones <span className="font-normal text-slate-400">(opcional)</span>
+          <label htmlFor="cc-obs" className="block text-sm font-semibold text-ink-700 mb-1.5">
+            Observaciones <span className="font-normal text-ink-400">(opcional)</span>
           </label>
           <textarea
             id="cc-obs"

@@ -13,7 +13,11 @@ export function PedidosPage() {
 
   return (
     <div className="space-y-4">
-      <div role="tablist" className="inline-flex p-1 bg-slate-200 rounded-2xl">
+      <div
+        role="tablist"
+        aria-label="Vistas de caja"
+        className="inline-flex rounded-2xl border-2 border-brand-100 bg-white p-1.5 shadow-card"
+      >
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -21,8 +25,10 @@ export function PedidosPage() {
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`px-6 py-3.5 rounded-xl text-base font-bold transition-colors ${
-              tab === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            className={`rounded-xl px-6 py-3 text-base font-extrabold transition-all duration-150 ${
+              tab === t.id
+                ? 'bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-[0_10px_18px_-10px_rgba(225,29,63,0.8)]'
+                : 'text-ink-600 hover:bg-brand-50 hover:text-brand-700'
             }`}
           >
             {t.label}

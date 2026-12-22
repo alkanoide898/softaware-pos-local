@@ -10,7 +10,7 @@ const ENTREGA_LABEL = { local: 'En el local', retiro: 'Retiro', delivery: 'Deliv
 function VariacionBadge({ variacion }) {
   if (variacion === null || variacion === undefined) {
     return (
-      <span className="text-[11px] font-bold rounded-full px-2 py-0.5 bg-slate-100 text-slate-500 whitespace-nowrap">
+      <span className="text-[11px] font-bold rounded-full px-2 py-0.5 bg-cream-200 text-ink-500 whitespace-nowrap">
         Sin comparar
       </span>
     );
@@ -22,7 +22,7 @@ function VariacionBadge({ variacion }) {
     ? 'bg-emerald-100 text-emerald-800'
     : baja
       ? 'bg-rose-100 text-rose-800'
-      : 'bg-slate-100 text-slate-600';
+      : 'bg-cream-200 text-ink-600';
   return (
     <span className={`inline-flex items-center gap-1 text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${cls}`}>
       <Icon className="w-3 h-3" />

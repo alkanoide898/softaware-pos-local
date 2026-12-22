@@ -63,7 +63,7 @@ export function InsumoFormModal({ insumo, onSave, onClose }) {
   };
 
   const inputClass =
-    'w-full px-4 py-3 text-base rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
+    'w-full px-4 py-3 text-base rounded-xl border border-brand-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
 
   return (
     <Modal
@@ -75,7 +75,7 @@ export function InsumoFormModal({ insumo, onSave, onClose }) {
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+            className="btn-touch bg-white border border-brand-200 text-ink-700 hover:bg-brand-50"
           >
             Cancelar
           </button>
@@ -94,7 +94,7 @@ export function InsumoFormModal({ insumo, onSave, onClose }) {
         {error && <Alert type="error">{error}</Alert>}
 
         <div>
-          <label htmlFor="insumo-nombre" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="insumo-nombre" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Nombre
           </label>
           <input
@@ -110,7 +110,7 @@ export function InsumoFormModal({ insumo, onSave, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="insumo-unidad" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="insumo-unidad" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Unidad de medida
           </label>
           <select
@@ -129,7 +129,7 @@ export function InsumoFormModal({ insumo, onSave, onClose }) {
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="insumo-stock-actual" className="block text-sm font-semibold text-slate-700 mb-1.5">
+            <label htmlFor="insumo-stock-actual" className="block text-sm font-semibold text-ink-700 mb-1.5">
               Stock actual
             </label>
             <input
@@ -142,16 +142,16 @@ export function InsumoFormModal({ insumo, onSave, onClose }) {
               value={stockActual}
               onChange={(e) => setStockActual(e.target.value)}
               placeholder="0"
-              className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-500`}
+              className={`${inputClass} disabled:bg-cream-100 disabled:text-ink-500`}
             />
             {isEdit && (
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-ink-500 mt-1">
                 El stock se modifica solo con entradas, salidas o ajustes.
               </p>
             )}
           </div>
           <div>
-            <label htmlFor="insumo-stock-minimo" className="block text-sm font-semibold text-slate-700 mb-1.5">
+            <label htmlFor="insumo-stock-minimo" className="block text-sm font-semibold text-ink-700 mb-1.5">
               Stock mínimo
             </label>
             <input
@@ -165,12 +165,12 @@ export function InsumoFormModal({ insumo, onSave, onClose }) {
               placeholder="0"
               className={inputClass}
             />
-            <p className="text-xs text-slate-500 mt-1">Alerta cuando el stock esté en este nivel o menos.</p>
+            <p className="text-xs text-ink-500 mt-1">Alerta cuando el stock esté en este nivel o menos.</p>
           </div>
         </div>
 
         {isEdit && (
-          <label className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer select-none">
+          <label className="flex items-center gap-3 p-3 rounded-xl border border-brand-100 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={activo}
@@ -178,8 +178,8 @@ export function InsumoFormModal({ insumo, onSave, onClose }) {
               className="w-6 h-6 accent-brand-600"
             />
             <div>
-              <div className="font-semibold text-slate-800">Insumo activo</div>
-              <div className="text-xs text-slate-500">
+              <div className="font-semibold text-ink-800">Insumo activo</div>
+              <div className="text-xs text-ink-500">
                 Los insumos inactivos no se incluyen en las alertas ni admiten movimientos.
               </div>
             </div>

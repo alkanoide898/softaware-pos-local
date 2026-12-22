@@ -56,7 +56,7 @@ export function ProductoFormModal({ producto, categorias, extras = [], defaultCa
   };
 
   const inputClass =
-    'w-full px-4 py-3 text-base rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
+    'w-full px-4 py-3 text-base rounded-xl border border-brand-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
 
   return (
     <Modal
@@ -68,7 +68,7 @@ export function ProductoFormModal({ producto, categorias, extras = [], defaultCa
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+            className="btn-touch bg-white border border-brand-200 text-ink-700 hover:bg-brand-50"
           >
             Cancelar
           </button>
@@ -87,7 +87,7 @@ export function ProductoFormModal({ producto, categorias, extras = [], defaultCa
         {error && <Alert type="error">{error}</Alert>}
 
         <div>
-          <label htmlFor="prod-categoria" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="prod-categoria" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Categoría
           </label>
           <select
@@ -106,7 +106,7 @@ export function ProductoFormModal({ producto, categorias, extras = [], defaultCa
         </div>
 
         <div>
-          <label htmlFor="prod-nombre" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="prod-nombre" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Nombre
           </label>
           <input
@@ -122,8 +122,8 @@ export function ProductoFormModal({ producto, categorias, extras = [], defaultCa
         </div>
 
         <div>
-          <label htmlFor="prod-descripcion" className="block text-sm font-semibold text-slate-700 mb-1.5">
-            Descripción <span className="font-normal text-slate-400">(opcional)</span>
+          <label htmlFor="prod-descripcion" className="block text-sm font-semibold text-ink-700 mb-1.5">
+            Descripción <span className="font-normal text-ink-400">(opcional)</span>
           </label>
           <textarea
             id="prod-descripcion"
@@ -137,7 +137,7 @@ export function ProductoFormModal({ producto, categorias, extras = [], defaultCa
         </div>
 
         <div>
-          <label htmlFor="prod-precio" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="prod-precio" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Precio (CLP)
           </label>
           <input
@@ -152,18 +152,18 @@ export function ProductoFormModal({ producto, categorias, extras = [], defaultCa
             className={inputClass}
           />
           {precioValido && (
-            <p className="text-sm text-slate-600 mt-1">
+            <p className="text-sm text-ink-600 mt-1">
               Se mostrará como <strong>{formatCLP(precioNumber)}</strong>
             </p>
           )}
         </div>
 
         <fieldset>
-          <legend className="block text-sm font-semibold text-slate-700 mb-1.5">
-            Extras permitidos <span className="font-normal text-slate-400">(opcional)</span>
+          <legend className="block text-sm font-semibold text-ink-700 mb-1.5">
+            Extras permitidos <span className="font-normal text-ink-400">(opcional)</span>
           </legend>
           {extras.length === 0 ? (
-            <p className="text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+            <p className="text-sm text-ink-500 bg-cream-100 border border-brand-100 rounded-xl px-4 py-3">
               No hay extras creados. Puedes crearlos en la pestaña “Extras”.
             </p>
           ) : (
@@ -176,7 +176,7 @@ export function ProductoFormModal({ producto, categorias, extras = [], defaultCa
                       className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 cursor-pointer select-none transition-colors ${
                         checked
                           ? 'border-brand-500 bg-brand-50/60'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
+                          : 'border-brand-100 bg-white hover:border-brand-300'
                       }`}
                     >
                       <input
@@ -185,13 +185,13 @@ export function ProductoFormModal({ producto, categorias, extras = [], defaultCa
                         onChange={() => toggleExtra(extra.id)}
                         className="w-5 h-5 accent-brand-600"
                       />
-                      <span className="flex-1 font-semibold text-slate-800">{extra.nombre}</span>
+                      <span className="flex-1 font-semibold text-ink-800">{extra.nombre}</span>
                       {!extra.disponible && (
                         <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
                           Agotado
                         </span>
                       )}
-                      <span className="text-sm font-bold text-slate-600 whitespace-nowrap">
+                      <span className="text-sm font-bold text-ink-600 whitespace-nowrap">
                         + {formatCLP(extra.precio)}
                       </span>
                     </label>
@@ -200,7 +200,7 @@ export function ProductoFormModal({ producto, categorias, extras = [], defaultCa
               })}
             </ul>
           )}
-          <p className="text-xs text-slate-500 mt-1.5">
+          <p className="text-xs text-ink-500 mt-1.5">
             Solo los extras marcados se ofrecerán al cliente al vender este producto.
           </p>
         </fieldset>

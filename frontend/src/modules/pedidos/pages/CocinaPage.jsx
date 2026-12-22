@@ -4,6 +4,7 @@ import * as pedidosService from '../pedidosService';
 import { useAuth } from '../../auth/AuthContext';
 import { Alert } from '../../../shared/components/Alert';
 import { ComandaCard } from '../components/ComandaCard';
+import { BrandMark } from '../../../shared/branding/BrandMark';
 
 const POLL_MS = 7000;
 
@@ -25,14 +26,14 @@ const ACCIONES = {
     siguiente: 'entregado',
     label: 'Marcar entregado',
     roles: ['admin', 'cajero'],
-    className: 'bg-slate-800 hover:bg-slate-900',
+    className: 'bg-ink-900 hover:bg-ink-800',
   },
 };
 
 const COLUMNAS = [
-  { estado: 'pendiente', titulo: 'Pendientes', header: 'bg-amber-500' },
-  { estado: 'en_preparacion', titulo: 'En preparación', header: 'bg-sky-600' },
-  { estado: 'listo', titulo: 'Listos', header: 'bg-emerald-600' },
+  { estado: 'pendiente', titulo: 'Pendientes', header: 'bg-gradient-to-r from-amber-400 to-amber-500' },
+  { estado: 'en_preparacion', titulo: 'En preparación', header: 'bg-gradient-to-r from-sky-500 to-sky-600' },
+  { estado: 'listo', titulo: 'Listos', header: 'bg-gradient-to-r from-emerald-500 to-emerald-600' },
 ];
 
 export function CocinaPage() {
@@ -123,13 +124,13 @@ export function CocinaPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Cocina</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">Cocina</h1>
+          <p className="text-sm font-semibold text-ink-500">
             {pedidos.filter((p) => p.estado !== 'listo').length} por preparar · se actualiza solo cada{' '}
             {POLL_MS / 1000} s
           </p>
         </div>
-        <div className="text-sm text-slate-500">
+        <div className="rounded-full border border-brand-100 bg-white/80 px-3.5 py-1.5 text-xs font-bold text-ink-500 shadow-sm">
           {lastUpdate
             ? `Actualizado ${lastUpdate.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
             : 'Cargando...'}
@@ -139,7 +140,7 @@ export function CocinaPage() {
       {offline && (
         <div
           role="alert"
-          className="flex items-center gap-3 p-4 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-900 font-bold"
+          className="flex items-center gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 font-bold text-amber-900"
         >
           <WifiOff className="w-6 h-6 shrink-0" />
           Sin conexión con el servidor. Mostrando los últimos pedidos recibidos; reintentando automáticamente...
@@ -153,11 +154,17 @@ export function CocinaPage() {
       )}
 
       {loading ? (
-        <div className="py-16 text-center text-slate-500">Cargando comandas...</div>
+        <div className="flex flex-col items-center justify-center gap-3 py-16 font-extrabold text-ink-500">
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+          Cargando comandas...
+        </div>
       ) : pedidos.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-16 text-center">
-          <div className="text-2xl font-bold text-slate-700">No hay pedidos pendientes</div>
-          <p className="text-slate-500 mt-1">Los pedidos nuevos aparecerán aquí automáticamente.</p>
+        <div className="rounded-[2rem] border-2 border-dashed border-brand-200 bg-white/70 p-12 text-center sm:p-16">
+          <BrandMark className="mx-auto mb-4 h-16 w-16 drop-shadow-[0_10px_18px_rgba(225,29,63,0.25)]" />
+          <div className="text-2xl font-bold text-ink-800">No hay pedidos pendientes</div>
+          <p className="mt-1 font-semibold text-ink-500">
+            Los pedidos nuevos aparecerán aquí automáticamente.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
@@ -166,15 +173,15 @@ export function CocinaPage() {
             return (
               <section key={col.estado} aria-label={col.titulo} className="space-y-3">
                 <h2
-                  className={`flex items-center justify-between px-4 py-3 rounded-xl text-white text-lg font-extrabold ${col.header}`}
+                  className={`flex items-center justify-between rounded-2xl px-4 py-3 text-lg font-bold text-white shadow-sm ${col.header}`}
                 >
                   {col.titulo}
-                  <span className="min-w-[2rem] h-8 px-2 rounded-full bg-white/25 text-base flex items-center justify-center">
+                  <span className="flex h-8 min-w-[2rem] items-center justify-center rounded-full bg-white/25 px-2 text-base">
                     {delColumna.length}
                   </span>
                 </h2>
                 {delColumna.length === 0 ? (
-                  <div className="text-center text-slate-400 py-8 border-2 border-dashed border-slate-200 rounded-2xl">
+                  <div className="rounded-2xl border-2 border-dashed border-brand-100 bg-white/50 py-8 text-center font-bold text-ink-400">
                     Sin pedidos
                   </div>
                 ) : (

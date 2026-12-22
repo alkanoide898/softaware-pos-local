@@ -17,8 +17,8 @@ export function InsumosPanel({
       active
         ? danger
           ? 'bg-rose-600 text-white shadow-sm'
-          : 'bg-slate-900 text-white shadow-sm'
-        : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'
+          : 'bg-ink-900 text-white shadow-sm'
+        : 'bg-white text-ink-700 border border-brand-200 hover:bg-brand-50'
     }`;
 
   return (
@@ -53,7 +53,7 @@ export function InsumosPanel({
       </div>
 
       {insumos.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
+        <div className="bg-white rounded-2xl border border-dashed border-brand-200 p-10 text-center text-ink-500">
           {totalInsumos === 0
             ? 'Aún no hay insumos registrados. Crea el primero para controlar su stock.'
             : 'Ningún insumo está en nivel crítico de stock.'}
@@ -68,20 +68,20 @@ export function InsumosPanel({
                 key={insumo.id}
                 className={`bg-white rounded-2xl border shadow-sm p-4 flex flex-col gap-3 ${
                   inactivo
-                    ? 'border-slate-200 opacity-70'
+                    ? 'border-brand-100 opacity-70'
                     : bajo
                       ? 'border-rose-300 bg-rose-50/40'
-                      : 'border-slate-200'
+                      : 'border-brand-100'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-bold text-lg text-slate-900 leading-snug">{insumo.nombre}</h3>
+                      <h3 className="font-bold text-lg text-ink-900 leading-snug">{insumo.nombre}</h3>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
                           inactivo
-                            ? 'bg-slate-100 text-slate-600 border-slate-200'
+                            ? 'bg-cream-200 text-ink-600 border-brand-100'
                             : bajo
                               ? 'bg-rose-100 text-rose-800 border-rose-200'
                               : 'bg-emerald-100 text-emerald-800 border-emerald-200'
@@ -92,23 +92,23 @@ export function InsumosPanel({
                     </div>
                     <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                       <div>
-                        <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                        <div className="text-xs font-semibold text-ink-500 uppercase tracking-wide">
                           Stock actual
                         </div>
                         <div
                           className={`text-2xl font-extrabold tabular-nums leading-tight ${
-                            bajo && !inactivo ? 'text-rose-700' : 'text-slate-900'
+                            bajo && !inactivo ? 'text-rose-700' : 'text-ink-900'
                           }`}
                         >
                           {formatCantidad(insumo.stock_actual)}{' '}
-                          <span className="text-base font-bold text-slate-600">{insumo.unidad}</span>
+                          <span className="text-base font-bold text-ink-600">{insumo.unidad}</span>
                         </div>
                       </div>
                       <div>
-                        <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                        <div className="text-xs font-semibold text-ink-500 uppercase tracking-wide">
                           Stock mínimo
                         </div>
-                        <div className="text-base font-bold text-slate-700 tabular-nums leading-tight pt-0.5">
+                        <div className="text-base font-bold text-ink-700 tabular-nums leading-tight pt-0.5">
                           {formatCantidad(insumo.stock_minimo)} {insumo.unidad}
                         </div>
                       </div>
@@ -141,7 +141,7 @@ export function InsumosPanel({
                     type="button"
                     onClick={() => onEdit(insumo)}
                     aria-label={`Editar ${insumo.nombre}`}
-                    className="btn-touch text-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 px-4"
+                    className="btn-touch text-sm bg-white border border-brand-200 text-ink-700 hover:bg-brand-50 px-4"
                   >
                     <Pencil className="w-4 h-4" />
                     Editar
@@ -150,7 +150,7 @@ export function InsumosPanel({
                     type="button"
                     onClick={() => onHistorial(insumo)}
                     aria-label={`Historial de movimientos de ${insumo.nombre}`}
-                    className="btn-touch text-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 px-4"
+                    className="btn-touch text-sm bg-white border border-brand-200 text-ink-700 hover:bg-brand-50 px-4"
                   >
                     <History className="w-4 h-4" />
                     Historial

@@ -1,6 +1,6 @@
-# Sushi POS Local
+# Puka y Garu Sushi · POS Local
 
-Punto de venta (POS) local y offline-first para local de sushi: pedidos, cocina, catálogo, extras, insumos, caja, reportes y respaldos. Backend Node.js + Express + SQLite (better-sqlite3) y frontend React + Vite + Tailwind CSS.
+Punto de venta (POS) local y offline-first para **Puka y Garu Sushi**: pedidos, cocina, catálogo, extras, insumos, caja, reportes y respaldos. Backend Node.js + Express + SQLite (better-sqlite3) y frontend React + Vite + Tailwind CSS, con identidad visual propia (paleta rojo cereza/crema, tipografías incluidas localmente y logotipo/mascotas originales).
 
 ## Inicio rápido (uso en el local)
 

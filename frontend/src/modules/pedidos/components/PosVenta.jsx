@@ -225,7 +225,12 @@ export function PosVenta() {
   };
 
   if (loading && categorias.length === 0 && productos.length === 0) {
-    return <div className="py-16 text-center text-slate-500">Cargando carta...</div>;
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-16 font-extrabold text-ink-500">
+        <div className="h-9 w-9 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+        Cargando carta...
+      </div>
+    );
   }
 
   return (
@@ -246,9 +251,9 @@ export function PosVenta() {
               type="button"
               onClick={loadCatalogo}
               disabled={loading}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-200"
+              className="inline-flex items-center gap-2 rounded-2xl border-2 border-brand-100 bg-white/80 px-4 py-2.5 text-sm font-extrabold text-ink-600 shadow-sm transition-all hover:border-brand-200 hover:bg-white hover:text-brand-700 active:scale-[0.97]"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               Actualizar carta
             </button>
           </div>
@@ -265,7 +270,7 @@ export function PosVenta() {
           aria-label="Carrito"
           className={
             cartOpen
-              ? 'fixed inset-0 z-40 overflow-y-auto bg-slate-100 p-3 lg:static lg:z-auto lg:overflow-visible lg:bg-transparent lg:p-0'
+              ? 'fixed inset-0 z-40 overflow-y-auto bg-cream-100 p-3 lg:static lg:z-auto lg:overflow-visible lg:bg-transparent lg:p-0'
               : 'hidden lg:block'
           }
         >
@@ -296,13 +301,13 @@ export function PosVenta() {
 
       {/* Barra inferior para abrir el carrito en móvil/tablet */}
       {!cartOpen && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 p-3 bg-white/95 border-t border-slate-200 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-brand-100 bg-cream-50/95 p-3 backdrop-blur-md lg:hidden">
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="btn-touch w-full py-4 text-lg bg-brand-600 hover:bg-brand-700 text-white shadow-md"
+            className="btn-touch btn-primary w-full py-4 text-lg"
           >
-            <ShoppingCart className="w-6 h-6" />
+            <ShoppingCart className="h-6 w-6" aria-hidden="true" />
             {totalUnidades === 0 ? 'Ver pedido' : `Ver pedido (${totalUnidades}) · ${formatCLP(total)}`}
           </button>
         </div>
