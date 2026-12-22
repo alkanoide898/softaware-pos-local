@@ -62,16 +62,19 @@ La especificación de la API está en [`docs/openapi.yaml`](docs/openapi.yaml) (
 - Base SQLite: `backend/data/sushi_pos.db` (modo WAL, claves foráneas activas).
 - Respaldos: módulo **Respaldos** (solo admin) o carpeta `backend/backups`.
 - Pruebas de integración del backend: en `backend/` ejecutar `npm.cmd test` (61 pruebas).
+- Pruebas E2E con Playwright: en `frontend/`, instalar Chromium una vez con `npx.cmd playwright install chromium` y ejecutar `npm.cmd run test:e2e` (6 pruebas: login y permisos por rol, y flujo crítico pedido → cocina → entrega → caja). Compila el frontend y levanta un backend aislado con SQLite y respaldos temporales, sin tocar los datos reales. Para ver el navegador mientras corre: `npm.cmd run test:e2e:headed`.
 - Build del frontend: en `frontend/` ejecutar `npm.cmd run build`.
 - Auditoría de dependencias: `npm.cmd audit` en `backend/` y `frontend/` (actualmente 0 vulnerabilidades).
 
 ## Control de versiones e integración continua
 
-- Repositorio Git en la rama `main`: https://github.com/alkanoide898/softaware-pos-local. Están excluidos por `.gitignore`: secretos (`backend/.env`, `frontend/.env`), bases SQLite (`.db`, `-wal`, `-shm`), respaldos, `node_modules`, `dist` y archivos de editores.
+- Repositorio Git en la rama `main`: https://github.com/alkanoide898/softaware-pos-local. Están excluidos por `.gitignore`: secretos (`backend/.env`, `frontend/.env`), bases SQLite (`.db`, `-wal`, `-shm`), respaldos, `node_modules`, `dist`, archivos temporales/reportes de Playwright y archivos de editores.
 - Cada `push` a `main` o pull request ejecuta GitHub Actions (`.github/workflows/ci.yml`):
   - **Backend (pruebas)**: `npm ci` + `npm audit --audit-level=high` + `npm test` (61 pruebas de integración).
   - **Frontend (build)**: `npm ci` + `npm audit --audit-level=high` + `npm run build`.
-- La rama `main` está protegida: exige que `Backend (pruebas)` y `Frontend (build)` pasen antes de fusionar. Por eso los cambios se hacen en una rama aparte y se integran con Pull Request:
+  - **E2E (Playwright)**: instala backend y frontend, descarga Chromium y ejecuta `npm run test:e2e` (6 pruebas E2E); si falla, publica el reporte como artefacto.
+  - **OpenAPI (lint)**: valida `docs/openapi.yaml` con Redocly.
+- La rama `main` está protegida: exige que `Backend (pruebas)` y `Frontend (build)` pasen antes de fusionar. Por eso los cambios se hacen en una rama aparte y se integran con Pull Request (opcionalmente puedes exigir también `E2E (Playwright)` y `OpenAPI (lint)` en la protección de la rama):
   ```powershell
   git checkout -b feat/mi-cambio
   # realizar y probar los cambios...
