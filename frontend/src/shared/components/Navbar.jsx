@@ -186,6 +186,7 @@ export function Navbar() {
                 type="button"
                 onClick={() => setShowPasswordModal(true)}
                 title="Cambiar mi contraseña"
+                aria-label="Cambiar mi contraseña"
                 className="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 transition-colors active:scale-[0.98]"
               >
                 <KeyRound className="w-4 h-4" />
@@ -196,6 +197,7 @@ export function Navbar() {
                 type="button"
                 onClick={logout}
                 title="Cerrar sesión"
+                aria-label="Cerrar sesión"
                 className="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 transition-colors active:scale-[0.98]"
               >
                 <LogOut className="w-4 h-4" />
