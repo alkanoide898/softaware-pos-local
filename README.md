@@ -45,26 +45,41 @@ En una base de datos nueva se crean automáticamente:
 - Límite de intentos de login fallidos por cuenta/IP.
 - Validación estricta de datos, consultas SQL parametrizadas, contraseñas con hash bcrypt y cabeceras de seguridad (Helmet).
 
+## Documentación de la API (OpenAPI)
+
+La especificación de la API está en [`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.0.3) y cubre los 51 endpoints bajo `/api`: salud, autenticación y usuarios, catálogo, pedidos, insumos, caja, reportes y respaldos, con esquemas de solicitud/respuesta, roles y códigos de error.
+
+- **URL base**: `http://localhost:3001/api` en la misma PC; desde la LAN usa `http://IP-DE-LA-PC:3001/api`.
+- **Autenticación**: obtén un token con `POST /api/auth/login` y envíalo como `Authorization: Bearer <token>`.
+- **Verla o probarla**:
+  - VS Code: extensión **OpenAPI (Swagger) Editor** o **Redocly** (funciona sin internet una vez instalada).
+  - Línea de comandos (requiere descargar el visor la primera vez): `npx @redocly/cli preview-docs docs/openapi.yaml` y abre `http://localhost:8080`.
+  - También puedes importar `docs/openapi.yaml` en Postman o Insomnia.
+- La especificación se validó con `npx @redocly/cli lint docs/openapi.yaml --skip-rule operation-4xx-response` (se omite solo la regla estilística que exige una respuesta `4XX` en `/health`, endpoint que por diseño solo devuelve `200`).
+
 ## Datos, respaldos y pruebas
 
 - Base SQLite: `backend/data/sushi_pos.db` (modo WAL, claves foráneas activas).
 - Respaldos: módulo **Respaldos** (solo admin) o carpeta `backend/backups`.
 - Pruebas de integración del backend: en `backend/` ejecutar `npm.cmd test` (61 pruebas).
 - Build del frontend: en `frontend/` ejecutar `npm.cmd run build`.
+- Auditoría de dependencias: `npm.cmd audit` en `backend/` y `frontend/` (actualmente 0 vulnerabilidades).
 
 ## Control de versiones e integración continua
 
-- Repositorio Git local en la rama `main`. Están excluidos por `.gitignore`: secretos (`backend/.env`, `frontend/.env`), bases SQLite (`.db`, `-wal`, `-shm`), respaldos, `node_modules`, `dist` y archivos de editores.
+- Repositorio Git en la rama `main`: https://github.com/alkanoide898/softaware-pos-local. Están excluidos por `.gitignore`: secretos (`backend/.env`, `frontend/.env`), bases SQLite (`.db`, `-wal`, `-shm`), respaldos, `node_modules`, `dist` y archivos de editores.
 - Cada `push` a `main` o pull request ejecuta GitHub Actions (`.github/workflows/ci.yml`):
-  - **Backend**: `npm ci` + `npm test` (61 pruebas de integración).
-  - **Frontend**: `npm ci` + `npm run build`.
-- Para publicar en GitHub:
-  1. Crea un repositorio **vacío** en GitHub (sin README ni `.gitignore`).
-  2. En la raíz del proyecto ejecuta:
-     ```powershell
-     git remote add origin https://github.com/TU-USUARIO/TU-REPO.git
-     git push -u origin main
-     ```
-  3. Verifica en la pestaña **Actions** que el workflow `CI` quede en verde.
-- Recomendado en GitHub: proteger `main` exigiendo que el check `CI` pase antes de fusionar cambios.
+  - **Backend (pruebas)**: `npm ci` + `npm audit --audit-level=high` + `npm test` (61 pruebas de integración).
+  - **Frontend (build)**: `npm ci` + `npm audit --audit-level=high` + `npm run build`.
+- La rama `main` está protegida: exige que `Backend (pruebas)` y `Frontend (build)` pasen antes de fusionar. Por eso los cambios se hacen en una rama aparte y se integran con Pull Request:
+  ```powershell
+  git checkout -b feat/mi-cambio
+  # realizar y probar los cambios...
+  git add .
+  git commit -m "feat: describe el cambio"
+  git push -u origin feat/mi-cambio
+  ```
+  1. Abre el Pull Request en GitHub hacia `main`.
+  2. Espera a que ambos checks queden en verde.
+  3. Haz **Merge** del Pull Request.
 - Los archivos `.env` no se versionan; en otra máquina se crean copiando `backend/.env.example` y `frontend/.env.example`.

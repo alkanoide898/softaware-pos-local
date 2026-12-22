@@ -1,0 +1,3396 @@
+openapi: 3.0.3
+info:
+  title: Sushi POS Local API
+  version: 1.0.0
+  description: |
+    API REST del punto de venta local para sushi (pedidos, cocina, catálogo, extras,
+    insumos, caja, reportes y respaldos). El servidor Express sirve esta API bajo el
+    prefijo `/api` y, en producción, también la interfaz web compilada en el mismo puerto.
+
+    ## Autenticación
+    La mayoría de las rutas exige un JWT vigente enviado como `Authorization: Bearer <token>`.
+    El token se obtiene con `POST /auth/login`. Al cerrar sesión, restablecer/cambiar la
+    contraseña o desactivar la cuenta, los tokens anteriores del usuario quedan revocados.
+
+    ## Roles
+    - `admin`: acceso total (catálogo, pedidos, insumos, caja, usuarios, reportes y respaldos).
+    - `cajero`: pedidos (crear, consultar, cobrar, entregar/cancelar) y caja (excepto historial).
+    - `cocina`: consulta de pedidos y cambio de estado a `en_preparacion` o `listo`.
+
+    ## Formato de respuestas
+    Las respuestas exitosas incluyen `ok: true` y, según el endpoint, `message` y `data`.
+    Los errores tienen la forma `{ "ok": false, "code": "CODIGO", "message": "..." }`.
+    Los mensajes están en español y los códigos de error permiten programar contra la API.
+
+    ## Convenciones
+    - Todos los montos (`precio`, `total`, `monto_inicial`, etc.) son enteros en pesos
+      chilenos (CLP), sin decimales ni símbolo de moneda.
+    - Las fechas de negocio usan `AAAA-MM-DD` y las marcas de tiempo de negocio se guardan
+      como fecha/hora local `AAAA-MM-DD HH:MM:SS` (sin zona horaria).
+    - Los precios y totales de un pedido siempre se calculan en el servidor: los valores
+      enviados por el cliente en esos campos se ignoran.
+    - Los permisos se validan en el backend; el frontend solo oculta opciones de navegación.
+  license:
+    name: Uso interno
+    url: https://github.com/alkanoide898/softaware-pos-local
+servers:
+  - url: '{protocol}://{host}:3001/api'
+    description: Servidor local. Usa `localhost` en la misma PC o la IP LAN de la PC de caja desde tablets.
+    variables:
+      protocol:
+        default: http
+        enum: [http, https]
+      host:
+        default: localhost
+        description: "`localhost` en la misma PC o la IP privada de la PC de caja (ej. 192.168.1.50)."
+tags:
+  - name: Salud
+    description: Estado operativo del servidor y la base SQLite.
+  - name: Autenticación
+    description: Inicio/cierre de sesión, perfil propio y gestión de usuarios (admin).
+  - name: Catálogo
+    description: Categorías, extras y productos.
+  - name: Pedidos
+    description: Toma de pedidos, comandas de cocina, estados y pagos.
+  - name: Insumos
+    description: Stock de ingredientes, alertas y movimientos (solo admin).
+  - name: Caja
+    description: Turnos de caja, movimientos de efectivo y cuadratura.
+  - name: Reportes
+    description: Resumen de ventas, analítica y exportación CSV (solo admin).
+  - name: Respaldos
+    description: Creación, listado y descarga de copias de la base SQLite (solo admin).
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [Salud]
+      operationId: getHealth
+      summary: Estado del servidor local
+      description: Endpoint público para verificar que el backend y SQLite estén operativos.
+      security: []
+      responses:
+        '200':
+          description: Servidor operativo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  # ---------------------------------------------------------------------------
+  # Autenticación
+  # ---------------------------------------------------------------------------
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      operationId: login
+      summary: Iniciar sesión
+      description: |
+        Valida usuario y contraseña y entrega un JWT con el perfil público del usuario.
+        Tras 8 intentos fallidos para el mismo usuario/IP en 5 minutos responde `429`.
+        Roles: público.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sesión iniciada correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Faltan campos obligatorios (`MISSING_REQUIRED_FIELDS`) o entrada inválida (`INVALID_CREDENTIALS_INPUT`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          description: Usuario o contraseña incorrectos (`INVALID_CREDENTIALS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Cuenta desactivada (`USER_DISABLED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /auth/me:
+    get:
+      tags: [Autenticación]
+      operationId: getMe
+      summary: Perfil del usuario autenticado
+      description: "Devuelve el perfil público del usuario dueño del token. Roles: todos."
+      responses:
+        '200':
+          description: Perfil del usuario.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [usuario]
+                    properties:
+                      usuario:
+                        $ref: '#/components/schemas/Usuario'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /auth/logout:
+    post:
+      tags: [Autenticación]
+      operationId: logout
+      summary: Cerrar sesión
+      description: |
+        Revoca todos los tokens vigentes del usuario autenticado incrementando su versión
+        de sesión. Roles: todos.
+      responses:
+        '200':
+          description: Sesión cerrada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, message]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                    example: Sesión cerrada correctamente.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/usuarios:
+    get:
+      tags: [Autenticación]
+      operationId: listUsuarios
+      summary: Listar usuarios
+      description: "Lista todos los usuarios (sin hashes de contraseña). Roles: admin."
+      responses:
+        '200':
+          description: Listado de usuarios.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [usuarios]
+                    properties:
+                      usuarios:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Usuario'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Autenticación]
+      operationId: createUsuario
+      summary: Crear usuario
+      description: "Crea una cuenta de personal. Roles: admin."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearUsuarioRequest'
+      responses:
+        '201':
+          description: Usuario creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
+        '400':
+          description: |
+            Validación fallida (`MISSING_REQUIRED_FIELDS`, `INVALID_NAME`, `INVALID_USERNAME`,
+            `WEAK_PASSWORD` o `INVALID_ROLE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: El nombre de usuario ya existe (`USERNAME_TAKEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /auth/usuarios/{id}:
+    put:
+      tags: [Autenticación]
+      operationId: updateUsuario
+      summary: Editar nombre y rol de un usuario
+      description: |
+        Actualiza nombre y/o rol. Un admin no puede cambiar su propio rol ni degradar al
+        último administrador activo. Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  example: María González
+                rol:
+                  $ref: '#/components/schemas/Rol'
+      responses:
+        '200':
+          description: Usuario actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
+        '400':
+          description: |
+            Datos inválidos (`INVALID_USER_ID`, `INVALID_NAME`, `INVALID_ROLE` o
+            `CANNOT_CHANGE_OWN_ROLE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Debe existir al menos un administrador activo (`LAST_ADMIN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /auth/usuarios/{id}/estado:
+    patch:
+      tags: [Autenticación]
+      operationId: setUsuarioEstado
+      summary: Activar o desactivar un usuario
+      description: |
+        Activa o desactiva una cuenta; al desactivarla se revocan sus sesiones. Un admin no
+        puede desactivarse a sí mismo ni dejar la base sin administradores activos. Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activo]
+              properties:
+                activo:
+                  type: boolean
+                  description: Debe ser un booleano JSON estricto (no string ni número).
+      responses:
+        '200':
+          description: Estado actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
+        '400':
+          description: |
+            Datos inválidos (`INVALID_USER_ID`, `INVALID_BOOLEAN` o `CANNOT_DISABLE_SELF`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: No se puede desactivar al último administrador activo (`LAST_ADMIN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /auth/usuarios/{id}/password:
+    patch:
+      tags: [Autenticación]
+      operationId: resetUsuarioPassword
+      summary: Restablecer la contraseña de un usuario
+      description: |
+        Define una nueva contraseña para el usuario indicado y revoca sus sesiones abiertas.
+        Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  minLength: 6
+                  maxLength: 72
+                  format: password
+      responses:
+        '200':
+          description: Contraseña restablecida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
+        '400':
+          description: Datos inválidos (`MISSING_REQUIRED_FIELDS`, `INVALID_USER_ID` o `WEAK_PASSWORD`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /auth/cambiar-password:
+    post:
+      tags: [Autenticación]
+      operationId: changeOwnPassword
+      summary: Cambiar la contraseña propia
+      description: |
+        Exige la contraseña actual, valida la nueva y devuelve una sesión nueva; los tokens
+        anteriores del usuario quedan revocados. Roles: todos.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password_actual, password_nueva]
+              properties:
+                password_actual:
+                  type: string
+                  format: password
+                password_nueva:
+                  type: string
+                  format: password
+                  minLength: 6
+                  maxLength: 72
+      responses:
+        '200':
+          description: Contraseña actualizada; incluye un token nuevo para continuar operando.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: |
+            Datos inválidos (`MISSING_REQUIRED_FIELDS`, `INVALID_CURRENT_PASSWORD`,
+            `WEAK_PASSWORD` o `SAME_PASSWORD`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ---------------------------------------------------------------------------
+  # Catálogo
+  # ---------------------------------------------------------------------------
+  /catalogo/categorias:
+    get:
+      tags: [Catálogo]
+      operationId: listCategorias
+      summary: Listar categorías
+      description: "Roles: todos los autenticados."
+      parameters:
+        - name: activas
+          in: query
+          required: false
+          description: Si es `true`, devuelve solo categorías activas.
+          schema:
+            type: string
+            enum: ['true', 'false']
+            default: 'false'
+      responses:
+        '200':
+          description: Listado de categorías.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [categorias]
+                    properties:
+                      categorias:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Categoria'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Catálogo]
+      operationId: createCategoria
+      summary: Crear categoría
+      description: "Roles: admin."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoriaRequest'
+      responses:
+        '201':
+          description: Categoría creada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriaResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Ya existe una categoría con ese nombre (`CATEGORY_NAME_TAKEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /catalogo/categorias/{id}:
+    put:
+      tags: [Catálogo]
+      operationId: updateCategoria
+      summary: Editar categoría
+      description: "Roles: admin."
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoriaRequest'
+      responses:
+        '200':
+          description: Categoría actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriaResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Ya existe otra categoría con ese nombre (`CATEGORY_NAME_TAKEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /catalogo/categorias/{id}/estado:
+    patch:
+      tags: [Catálogo]
+      operationId: setCategoriaActiva
+      summary: Activar o desactivar categoría
+      description: |
+        Al desactivar una categoría sus productos dejan de poder venderse (los pedidos
+        históricos no se modifican). Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activa]
+              properties:
+                activa:
+                  type: boolean
+      responses:
+        '200':
+          description: Estado actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoriaResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /catalogo/extras:
+    get:
+      tags: [Catálogo]
+      operationId: listExtras
+      summary: Listar extras
+      description: "Roles: todos los autenticados."
+      parameters:
+        - name: disponible
+          in: query
+          required: false
+          description: Filtra por disponibilidad (`true`/`1` o `false`/`0`).
+          schema:
+            type: string
+            enum: ['true', 'false', '1', '0']
+      responses:
+        '200':
+          description: Listado de extras.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [extras]
+                    properties:
+                      extras:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Extra'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Catálogo]
+      operationId: createExtra
+      summary: Crear extra
+      description: "Roles: admin."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtraRequest'
+      responses:
+        '201':
+          description: Extra creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Ya existe un extra con ese nombre (`EXTRA_NAME_TAKEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /catalogo/extras/{id}:
+    put:
+      tags: [Catálogo]
+      operationId: updateExtra
+      summary: Editar extra
+      description: "Roles: admin."
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtraRequest'
+      responses:
+        '200':
+          description: Extra actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Ya existe otro extra con ese nombre (`EXTRA_NAME_TAKEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /catalogo/extras/{id}/disponibilidad:
+    patch:
+      tags: [Catálogo]
+      operationId: setExtraDisponibilidad
+      summary: Marcar extra como disponible o agotado
+      description: "Roles: admin."
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [disponible]
+              properties:
+                disponible:
+                  type: boolean
+      responses:
+        '200':
+          description: Disponibilidad actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtraResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /catalogo/productos:
+    get:
+      tags: [Catálogo]
+      operationId: listProductos
+      summary: Listar productos
+      description: "Devuelve productos con sus extras asociados. Roles: todos los autenticados."
+      parameters:
+        - name: categoria_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: disponible
+          in: query
+          required: false
+          description: Filtra por disponibilidad (`true`/`1` o `false`/`0`).
+          schema:
+            type: string
+            enum: ['true', 'false', '1', '0']
+      responses:
+        '200':
+          description: Listado de productos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [productos]
+                    properties:
+                      productos:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Producto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Catálogo]
+      operationId: createProducto
+      summary: Crear producto
+      description: "Roles: admin."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoRequest'
+      responses:
+        '201':
+          description: Producto creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: La categoría o algún extra indicado no existe (`CATEGORY_NOT_FOUND`, `EXTRA_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /catalogo/productos/{id}:
+    get:
+      tags: [Catálogo]
+      operationId: getProducto
+      summary: Obtener producto
+      description: "Roles: todos los autenticados."
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Producto con sus extras.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Catálogo]
+      operationId: updateProducto
+      summary: Editar producto
+      description: |
+        Actualiza todos los campos del producto. Si se envía `extra_ids`, reemplaza las
+        asociaciones de extras; si se omite, conserva las actuales. Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductoRequest'
+      responses:
+        '200':
+          description: Producto actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Producto, categoría o extra inexistente (`PRODUCT_NOT_FOUND`, `CATEGORY_NOT_FOUND`, `EXTRA_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /catalogo/productos/{id}/extras:
+    put:
+      tags: [Catálogo]
+      operationId: setProductoExtras
+      summary: Reemplazar extras asociados a un producto
+      description: "Roles: admin."
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [extra_ids]
+              properties:
+                extra_ids:
+                  type: array
+                  description: Lista de IDs de extras (puede ser vacía para quitar todos).
+                  items:
+                    type: integer
+                    minimum: 1
+                  example: [1, 2]
+      responses:
+        '200':
+          description: Extras del producto actualizados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Producto o alguno de los extras no existe (`PRODUCT_NOT_FOUND`, `EXTRA_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /catalogo/productos/{id}/disponibilidad:
+    patch:
+      tags: [Catálogo]
+      operationId: setProductoDisponibilidad
+      summary: Marcar producto como disponible o agotado
+      description: "Roles: admin."
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [disponible]
+              properties:
+                disponible:
+                  type: boolean
+      responses:
+        '200':
+          description: Disponibilidad actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------------------------------------------------------------------------
+  # Pedidos
+  # ---------------------------------------------------------------------------
+  /pedidos/cocina:
+    get:
+      tags: [Pedidos]
+      operationId: listPedidosCocina
+      summary: Comandas activas de cocina
+      description: |
+        Devuelve los pedidos en estado `pendiente`, `en_preparacion` o `listo`, del más
+        antiguo al más reciente. Roles: admin, cajero, cocina.
+      responses:
+        '200':
+          description: Pedidos activos para cocina.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidosListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /pedidos:
+    get:
+      tags: [Pedidos]
+      operationId: listPedidos
+      summary: Listar pedidos con filtros
+      description: |
+        Lista pedidos ordenados del más reciente al más antiguo. Sin filtros devuelve hasta
+        200. Roles: admin, cajero, cocina.
+      parameters:
+        - name: estado
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PedidoEstado'
+        - name: tipo_entrega
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TipoEntrega'
+        - name: fecha
+          in: query
+          required: false
+          description: Fecha local de creación del pedido.
+          schema:
+            type: string
+            format: date
+            example: '2026-12-19'
+        - name: limit
+          in: query
+          required: false
+          description: Cantidad máxima de pedidos a devolver.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        '200':
+          description: Pedidos que cumplen los filtros.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidosListResponse'
+        '400':
+          description: Filtro inválido (`INVALID_FILTER`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Pedidos]
+      operationId: createPedido
+      summary: Crear pedido
+      description: |
+        Crea un pedido y calcula precios y totales en el servidor usando el precio vigente
+        del catálogo (que queda congelado en el pedido). Valida disponibilidad de productos,
+        categorías y extras, y aplica el delivery. Roles: admin, cajero.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoPedidoRequest'
+      responses:
+        '201':
+          description: Pedido creado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, message, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                    example: Pedido #1 creado correctamente.
+                  data:
+                    type: object
+                    required: [pedido]
+                    properties:
+                      pedido:
+                        $ref: '#/components/schemas/Pedido'
+        '400':
+          description: |
+            Validación fallida (`EMPTY_ITEMS`, `TOO_MANY_ITEMS`, `INVALID_ITEM`, `INVALID_QUANTITY`,
+            `INVALID_DELIVERY_TYPE`, `ADDRESS_REQUIRED`, `INVALID_SHIPPING_COST`, `INVALID_PHONE`,
+            `INVALID_PAYMENT_METHOD`, `INVALID_PAID_FLAG`, `INVALID_EXTRA_IDS`, `INVALID_EXTRA_ITEM`,
+            `INVALID_AMOUNT_PAID`, `INSUFFICIENT_AMOUNT_PAID`, entre otros).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Producto o extra inexistente (`PRODUCT_NOT_FOUND`, `EXTRA_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: |
+            Producto, categoría o extra no vendible en este momento (`PRODUCT_UNAVAILABLE`,
+            `CATEGORY_INACTIVE`, `EXTRA_NOT_APPLICABLE`, `EXTRA_UNAVAILABLE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /pedidos/{id}:
+    get:
+      tags: [Pedidos]
+      operationId: getPedido
+      summary: Obtener pedido
+      description: "Roles: admin, cajero, cocina."
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Pedido con sus ítems y extras.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [pedido]
+                    properties:
+                      pedido:
+                        $ref: '#/components/schemas/Pedido'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /pedidos/{id}/estado:
+    patch:
+      tags: [Pedidos]
+      operationId: cambiarEstadoPedido
+      summary: Cambiar estado de un pedido
+      description: |
+        Flujo permitido: `pendiente` -> `en_preparacion` -> `listo` -> `entregado`;
+        `cancelado` solo se permite desde `pendiente` o `en_preparacion`.
+        Roles por estado destino: `en_preparacion` y `listo` (admin, cocina);
+        `entregado` y `cancelado` (admin, cajero). La actualización es atómica: si otra
+        pantalla cambió el estado antes, responde `409 STATE_CONFLICT`.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado:
+                  $ref: '#/components/schemas/PedidoEstado'
+      responses:
+        '200':
+          description: Estado actualizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, message, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                    example: Pedido #1 actualizado.
+                  data:
+                    type: object
+                    required: [pedido]
+                    properties:
+                      pedido:
+                        $ref: '#/components/schemas/Pedido'
+        '400':
+          description: Estado inválido (`INVALID_STATE`) o identificador inválido (`INVALID_ID`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: El rol del usuario no puede llevar el pedido a ese estado (`FORBIDDEN_ROLE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Transición no permitida (`INVALID_TRANSITION`) o conflicto de estado (`STATE_CONFLICT`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /pedidos/{id}/pago:
+    patch:
+      tags: [Pedidos]
+      operationId: actualizarPagoPedido
+      summary: Actualizar pago de un pedido
+      description: |
+        Actualiza `pagado`, `metodo_pago` y/o `monto_pagado`; debe enviarse al menos uno.
+        Si el método final es `efectivo` y se envía `monto_pagado`, el servidor calcula el
+        `vuelto` (monto pagado menos total). Roles: admin, cajero.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarPagoRequest'
+      responses:
+        '200':
+          description: Pago actualizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, message, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                    example: Pago del pedido #1 actualizado.
+                  data:
+                    type: object
+                    required: [pedido]
+                    properties:
+                      pedido:
+                        $ref: '#/components/schemas/Pedido'
+        '400':
+          description: |
+            Datos inválidos (`MISSING_FIELDS`, `INVALID_PAID_FLAG`, `INVALID_PAYMENT_METHOD`,
+            `INVALID_AMOUNT_PAID`, `INSUFFICIENT_AMOUNT_PAID` o `INVALID_ID`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: El pedido está cancelado (`ORDER_CANCELLED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  # ---------------------------------------------------------------------------
+  # Insumos (solo admin)
+  # ---------------------------------------------------------------------------
+  /insumos:
+    get:
+      tags: [Insumos]
+      operationId: listInsumos
+      summary: Listar insumos
+      description: "Roles: admin."
+      parameters:
+        - name: solo_bajo
+          in: query
+          required: false
+          description: Si es `true`/`1`, devuelve solo insumos con stock actual menor o igual al mínimo.
+          schema:
+            type: string
+            enum: ['true', 'false', '1', '0']
+            default: 'false'
+      responses:
+        '200':
+          description: Listado de insumos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [insumos]
+                    properties:
+                      insumos:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Insumo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Insumos]
+      operationId: createInsumo
+      summary: Crear insumo
+      description: "Roles: admin."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearInsumoRequest'
+      responses:
+        '201':
+          description: Insumo creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsumoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Ya existe un insumo con ese nombre (`INSUMO_NAME_TAKEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /insumos/alertas:
+    get:
+      tags: [Insumos]
+      operationId: getAlertasInsumos
+      summary: Insumos activos con stock bajo
+      description: "Devuelve los insumos activos cuyo stock actual es menor o igual al mínimo. Roles: admin."
+      responses:
+        '200':
+          description: Insumos en alerta y su total.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [insumos, alertas, total]
+                    properties:
+                      insumos:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Insumo'
+                      alertas:
+                        type: array
+                        description: Alias de `insumos`, mantenido por compatibilidad.
+                        items:
+                          $ref: '#/components/schemas/Insumo'
+                      total:
+                        type: integer
+                        minimum: 0
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /insumos/{id}:
+    put:
+      tags: [Insumos]
+      operationId: updateInsumo
+      summary: Editar insumo
+      description: |
+        Actualiza los campos enviados; los omitidos conservan su valor. El stock no se
+        modifica aquí: se cambia registrando movimientos. Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarInsumoRequest'
+      responses:
+        '200':
+          description: Insumo actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsumoResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Ya existe otro insumo con ese nombre (`INSUMO_NAME_TAKEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /insumos/{id}/movimientos:
+    post:
+      tags: [Insumos]
+      operationId: createMovimientoInsumo
+      summary: Registrar movimiento de stock
+      description: |
+        `entrada` suma cantidad, `salida` resta cantidad (no puede dejar stock negativo) y
+        `ajuste` fija el stock actual al valor indicado. Los insumos inactivos no admiten
+        movimientos. Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimientoInsumoRequest'
+      responses:
+        '201':
+          description: Movimiento registrado; devuelve el insumo actualizado y el movimiento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, message, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                    example: Movimiento registrado correctamente.
+                  data:
+                    type: object
+                    required: [insumo, movimiento]
+                    properties:
+                      insumo:
+                        $ref: '#/components/schemas/Insumo'
+                      movimiento:
+                        $ref: '#/components/schemas/MovimientoInsumo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Stock insuficiente (`STOCK_INSUFICIENTE`) o insumo inactivo (`INSUMO_INACTIVO`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    get:
+      tags: [Insumos]
+      operationId: listMovimientosInsumo
+      summary: Historial de movimientos de un insumo
+      description: "Devuelve los movimientos del más reciente al más antiguo. Roles: admin."
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        '200':
+          description: Historial de movimientos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [movimientos]
+                    properties:
+                      movimientos:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/MovimientoInsumo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ---------------------------------------------------------------------------
+  # Caja
+  # ---------------------------------------------------------------------------
+  /caja/actual:
+    get:
+      tags: [Caja]
+      operationId: getCajaActual
+      summary: Turno de caja abierto
+      description: |
+        Devuelve el turno abierto con totales calculados en vivo (ventas en efectivo
+        cobradas del turno, ingresos y egresos), o `null` si no hay turno abierto.
+        Roles: admin, cajero.
+      responses:
+        '200':
+          description: Turno actual o `null`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [turno]
+                    properties:
+                      turno:
+                        type: object
+                        nullable: true
+                        allOf:
+                          - $ref: '#/components/schemas/Turno'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /caja/abrir:
+    post:
+      tags: [Caja]
+      operationId: abrirCaja
+      summary: Abrir turno de caja
+      description: |
+        Abre un nuevo turno; solo puede existir un turno abierto a la vez. Las ventas en
+        efectivo cobradas a partir de la apertura se suman al turno. Roles: admin, cajero.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AbrirCajaRequest'
+      responses:
+        '201':
+          description: Turno abierto.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, message, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                    example: Turno de caja abierto.
+                  data:
+                    type: object
+                    required: [turno]
+                    properties:
+                      turno:
+                        $ref: '#/components/schemas/Turno'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Ya existe un turno abierto (`SHIFT_ALREADY_OPEN`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /caja/movimientos:
+    post:
+      tags: [Caja]
+      operationId: createMovimientoCaja
+      summary: Registrar ingreso o egreso de efectivo
+      description: |
+        Registra un movimiento en el turno abierto. Un egreso no puede superar el efectivo
+        esperado disponible. Roles: admin, cajero.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimientoCajaRequest'
+      responses:
+        '201':
+          description: Movimiento registrado; incluye el turno actualizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, message, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                    example: Movimiento registrado correctamente.
+                  data:
+                    type: object
+                    required: [movimiento, turno]
+                    properties:
+                      movimiento:
+                        $ref: '#/components/schemas/MovimientoCaja'
+                      turno:
+                        $ref: '#/components/schemas/Turno'
+        '400':
+          description: |
+            Datos inválidos (`MISSING_REQUIRED_FIELDS`, `INVALID_MOVEMENT_TYPE`,
+            `INVALID_AMOUNT`, `MISSING_REASON` o `VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: No hay turno abierto (`NO_OPEN_SHIFT`) o efectivo insuficiente (`INSUFFICIENT_CASH`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /caja/cerrar:
+    post:
+      tags: [Caja]
+      operationId: cerrarCaja
+      summary: Cerrar turno de caja
+      description: |
+        Calcula y persiste los totales del turno, el efectivo esperado y la diferencia
+        (`efectivo_contado - efectivo_esperado`). Si no se envían observaciones conserva las
+        de la apertura. Roles: admin, cajero.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CerrarCajaRequest'
+      responses:
+        '200':
+          description: Turno cerrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, message, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                    example: Turno de caja cerrado.
+                  data:
+                    type: object
+                    required: [turno]
+                    properties:
+                      turno:
+                        $ref: '#/components/schemas/Turno'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: No hay turno abierto (`NO_OPEN_SHIFT`) o el turno ya fue cerrado (`SHIFT_ALREADY_CLOSED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /caja/historial:
+    get:
+      tags: [Caja]
+      operationId: getCajaHistorial
+      summary: Historial de turnos cerrados
+      description: "Turnos cerrados ordenados por fecha de cierre descendente. Roles: admin."
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Turnos cerrados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [turnos]
+                    properties:
+                      turnos:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Turno'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ---------------------------------------------------------------------------
+  # Reportes (solo admin)
+  # ---------------------------------------------------------------------------
+  /reportes/resumen-ventas:
+    get:
+      tags: [Reportes]
+      operationId: getResumenVentas
+      summary: Resumen de ventas de un día
+      description: |
+        Totales del día indicado (por defecto hoy). Los pedidos cancelados no suman en
+        ventas. Roles: admin.
+      parameters:
+        - name: fecha
+          in: query
+          required: false
+          description: Fecha local; por defecto hoy.
+          schema:
+            type: string
+            format: date
+            example: '2026-12-19'
+      responses:
+        '200':
+          description: Resumen de ventas del día.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/ResumenVentas'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /reportes/resumen:
+    get:
+      tags: [Reportes]
+      operationId: getResumenVentasAlias
+      summary: Alias de resumen de ventas de un día
+      description: "Igual que `GET /reportes/resumen-ventas`. Roles: admin."
+      parameters:
+        - name: fecha
+          in: query
+          required: false
+          description: Fecha local; por defecto hoy.
+          schema:
+            type: string
+            format: date
+            example: '2026-12-19'
+      responses:
+        '200':
+          description: Resumen de ventas del día.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/ResumenVentas'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /reportes/top-productos:
+    get:
+      tags: [Reportes]
+      operationId: getTopProductos
+      summary: Productos más vendidos por rango de fechas
+      description: |
+        Ranking por cantidad vendida en un rango inclusivo (máximo 366 días), excluyendo
+        pedidos cancelados. Si se omite `hasta` usa hoy; si se omite `desde` usa los 7 días
+        que terminan en `hasta`. Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/QueryDesde'
+        - $ref: '#/components/parameters/QueryHasta'
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 5
+      responses:
+        '200':
+          description: Ranking de productos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/TopProductos'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /reportes/dashboard:
+    get:
+      tags: [Reportes]
+      operationId: getDashboard
+      summary: Tablero ejecutivo del periodo
+      description: |
+        Totales del periodo, comparativa contra el periodo previo de igual duración,
+        desgloses por método de pago y tipo de entrega, y ventas por hora (24 posiciones).
+        Por defecto `desde` y `hasta` son hoy. Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/QueryDesde'
+        - $ref: '#/components/parameters/QueryHasta'
+      responses:
+        '200':
+          description: Resumen ejecutivo del periodo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/DashboardReporte'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /reportes/productos-extras:
+    get:
+      tags: [Reportes]
+      operationId: getProductosExtras
+      summary: Ranking de productos, categorías y extras
+      description: |
+        Productos y extras más vendidos y ventas por categoría en el rango. El límite
+        (por defecto 10) recorta los rankings, no el desglose por categoría. Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/QueryDesde'
+        - $ref: '#/components/parameters/QueryHasta'
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: Rankings del periodo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/ProductosExtrasReporte'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /reportes/operacion:
+    get:
+      tags: [Reportes]
+      operationId: getOperacion
+      summary: Resumen operativo de caja e insumos
+      description: |
+        Turnos de caja cerrados en el rango (con su cuadratura) y movimientos de insumos
+        (conteo por tipo y ranking de salidas/mermas). Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/QueryDesde'
+        - $ref: '#/components/parameters/QueryHasta'
+        - name: limite
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: Resumen operativo del periodo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/OperacionReporte'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /reportes/exportar-csv:
+    get:
+      tags: [Reportes]
+      operationId: exportarCsv
+      summary: Exportar pedidos del rango a CSV
+      description: |
+        Devuelve un CSV con BOM UTF-8 y saltos CRLF, con todos los pedidos del rango
+        (incluidos cancelados), ordenados cronológicamente. Roles: admin.
+      parameters:
+        - $ref: '#/components/parameters/QueryDesde'
+        - $ref: '#/components/parameters/QueryHasta'
+      responses:
+        '200':
+          description: Archivo CSV descargable.
+          headers:
+            Content-Disposition:
+              description: Nombre de archivo sugerido.
+              schema:
+                type: string
+                example: attachment; filename="reporte-ventas.csv"
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ---------------------------------------------------------------------------
+  # Respaldos (solo admin)
+  # ---------------------------------------------------------------------------
+  /backups:
+    get:
+      tags: [Respaldos]
+      operationId: listBackups
+      summary: Listar respaldos
+      description: "Lista los archivos `.db` de la carpeta de respaldos, del más reciente al más antiguo. Roles: admin."
+      responses:
+        '200':
+          description: Listado de respaldos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [backups]
+                    properties:
+                      backups:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Backup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Respaldos]
+      operationId: createBackup
+      summary: Crear respaldo manual
+      description: |
+        Genera una copia consistente de SQLite (incluye cambios en WAL) en la carpeta de
+        respaldos. Los respaldos manuales no se rotan automáticamente. Roles: admin.
+      responses:
+        '201':
+          description: Respaldo creado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, message, data]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  message:
+                    type: string
+                    example: Respaldo "backup-2026-12-22T15-30-00-000Z.db" creado correctamente.
+                  data:
+                    type: object
+                    required: [backup]
+                    properties:
+                      backup:
+                        $ref: '#/components/schemas/Backup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /backups/{nombre}:
+    get:
+      tags: [Respaldos]
+      operationId: downloadBackup
+      summary: Descargar respaldo
+      description: |
+        Descarga un archivo de respaldo por nombre. El nombre se valida estrictamente para
+        impedir path traversal. Roles: admin.
+      parameters:
+        - name: nombre
+          in: path
+          required: true
+          description: Nombre de archivo generado por el módulo de respaldos (termina en `.db`).
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9._-]+\.db$'
+            example: backup-2026-12-22T15-30-00-000Z.db
+      responses:
+        '200':
+          description: Archivo SQLite del respaldo.
+          headers:
+            Content-Disposition:
+              description: Nombre de archivo sugerido.
+              schema:
+                type: string
+                example: attachment; filename="backup-2026-12-22T15-30-00-000Z.db"
+          content:
+            application/vnd.sqlite3:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Nombre de respaldo inválido (`INVALID_BACKUP_NAME`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: El respaldo indicado no existe (`BACKUP_NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Token JWT obtenido en `POST /auth/login`, enviado como `Authorization: Bearer <token>`."
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Identificador numérico entero positivo.
+      schema:
+        type: integer
+        minimum: 1
+    QueryDesde:
+      name: desde
+      in: query
+      required: false
+      description: Fecha inicial inclusiva (`AAAA-MM-DD`). Si se omite, el valor por defecto depende del endpoint (ver descripción).
+      schema:
+        type: string
+        format: date
+        example: '2026-12-13'
+    QueryHasta:
+      name: hasta
+      in: query
+      required: false
+      description: Fecha final inclusiva (`AAAA-MM-DD`). Por defecto hoy. El rango no puede superar 366 días.
+      schema:
+        type: string
+        format: date
+        example: '2026-12-19'
+
+  responses:
+    BadRequest:
+      description: |
+        Solicitud inválida. El campo `code` detalla la causa (por ejemplo
+        `MISSING_REQUIRED_FIELDS`, `INVALID_BODY`, `INVALID_JSON`, `INVALID_ID`, `INVALID_FILTER`,
+        `INVALID_DATE`, `INVALID_DATE_RANGE`, `INVALID_BOOLEAN`, `INVALID_PRICE`, `INVALID_NAME`,
+        `INVALID_QUANTITY` o `INVALID_AMOUNT`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unauthorized:
+      description: |
+        Falta el token, es inválido o expiró, o la sesión fue revocada. Códigos posibles:
+        `MISSING_TOKEN`, `EMPTY_TOKEN`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `SESSION_REVOKED`,
+        `USER_NOT_FOUND`, `UNAUTHENTICATED`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Forbidden:
+      description: |
+        El usuario está desactivado (`USER_DISABLED`) o su rol no tiene permiso para la
+        operación (`FORBIDDEN_ROLE`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFound:
+      description: |
+        El recurso solicitado no existe. Códigos posibles según el módulo: `ROUTE_NOT_FOUND`,
+        `PRODUCT_NOT_FOUND`, `CATEGORY_NOT_FOUND`, `EXTRA_NOT_FOUND`, `ORDER_NOT_FOUND`,
+        `INSUMO_NOT_FOUND`, `USER_NOT_FOUND`, `BACKUP_NOT_FOUND`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    TooManyRequests:
+      description: Demasiados intentos fallidos de inicio de sesión (`TOO_MANY_LOGIN_ATTEMPTS`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+
+  schemas:
+    ApiError:
+      type: object
+      required: [ok, code, message]
+      properties:
+        ok:
+          type: boolean
+          enum: [false]
+        code:
+          type: string
+          description: Código estable para identificar el tipo de error.
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          description: Mensaje legible en español.
+          example: Los datos ingresados no cumplen las reglas de validación.
+
+    LocalDateTime:
+      type: string
+      description: Fecha y hora local en formato `AAAA-MM-DD HH:MM:SS` (sin zona horaria).
+      example: '2026-12-19 13:45:00'
+
+    Rol:
+      type: string
+      enum: [admin, cajero, cocina]
+      description: Rol del usuario en el sistema.
+
+    TipoEntrega:
+      type: string
+      enum: [retiro, delivery, local]
+      description: Modalidad de entrega del pedido.
+
+    MetodoPago:
+      type: string
+      enum: [efectivo, transferencia, debito, credito]
+      description: Medio de pago del pedido.
+
+    PedidoEstado:
+      type: string
+      enum: [pendiente, en_preparacion, listo, entregado, cancelado]
+      description: Estado del pedido.
+
+    UnidadInsumo:
+      type: string
+      enum: [kg, g, L, ml, unid]
+      description: Unidad de medida del insumo.
+
+    HealthResponse:
+      type: object
+      required: [ok, status, database, timestamp]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        status:
+          type: string
+          example: operativo
+        database:
+          type: object
+          required: [connected, journalMode, foreignKeys]
+          properties:
+            connected:
+              type: boolean
+              example: true
+            journalMode:
+              type: string
+              example: wal
+            foreignKeys:
+              type: boolean
+              example: true
+        timestamp:
+          type: string
+          format: date-time
+          example: '2026-12-19T16:45:00.000Z'
+
+    Usuario:
+      type: object
+      required: [id, nombre, username, rol, activo, creado_en]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        nombre:
+          type: string
+          example: Caja Principal
+        username:
+          type: string
+          example: cajero
+        rol:
+          $ref: '#/components/schemas/Rol'
+        activo:
+          type: boolean
+        creado_en:
+          $ref: '#/components/schemas/LocalDateTime'
+
+    UsuarioResponse:
+      type: object
+      required: [ok, message, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+          example: Usuario actualizado.
+        data:
+          type: object
+          required: [usuario]
+          properties:
+            usuario:
+              $ref: '#/components/schemas/Usuario'
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: admin
+        password:
+          type: string
+          format: password
+          example: admin123
+
+    LoginResponse:
+      type: object
+      required: [ok, message, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+          example: Bienvenido/a, Administrador.
+        data:
+          type: object
+          required: [token, usuario]
+          properties:
+            token:
+              type: string
+              description: "JWT para enviar en `Authorization: Bearer <token>`."
+            usuario:
+              $ref: '#/components/schemas/Usuario'
+
+    CrearUsuarioRequest:
+      type: object
+      required: [nombre, username, password, rol]
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 80
+          example: María González
+        username:
+          type: string
+          pattern: '^[a-zA-Z0-9._-]{3,30}$'
+          description: Se normaliza a minúsculas; entre 3 y 30 caracteres (letras, números, punto, guion).
+          example: maria.gonzalez
+        password:
+          type: string
+          format: password
+          minLength: 6
+          maxLength: 72
+        rol:
+          $ref: '#/components/schemas/Rol'
+
+    Categoria:
+      type: object
+      required: [id, nombre, orden, activa]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        nombre:
+          type: string
+          example: Rolls Especiales
+        orden:
+          type: integer
+          minimum: 0
+          maximum: 9999
+        activa:
+          type: boolean
+
+    CategoriaRequest:
+      type: object
+      required: [nombre]
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 80
+          example: Rolls Especiales
+        orden:
+          type: integer
+          minimum: 0
+          maximum: 9999
+          description: Si se omite al crear, se asigna el siguiente orden; al editar conserva el actual.
+
+    CategoriaResponse:
+      type: object
+      required: [ok, message, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+          example: Categoría creada correctamente.
+        data:
+          type: object
+          required: [categoria]
+          properties:
+            categoria:
+              $ref: '#/components/schemas/Categoria'
+
+    Extra:
+      type: object
+      required: [id, nombre, precio, disponible]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        nombre:
+          type: string
+          example: Queso Crema
+        precio:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: Precio unitario en CLP.
+        disponible:
+          type: boolean
+
+    ExtraRequest:
+      type: object
+      required: [nombre, precio]
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 80
+          example: Queso Crema
+        precio:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: Precio unitario en CLP (entero, sin decimales).
+          example: 500
+
+    ExtraResponse:
+      type: object
+      required: [ok, message, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+          example: Extra creado correctamente.
+        data:
+          type: object
+          required: [extra]
+          properties:
+            extra:
+              $ref: '#/components/schemas/Extra'
+
+    Producto:
+      type: object
+      required:
+        - id
+        - categoria_id
+        - categoria_nombre
+        - nombre
+        - descripcion
+        - precio
+        - disponible
+        - extras
+        - extra_ids
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        categoria_id:
+          type: integer
+          minimum: 1
+        categoria_nombre:
+          type: string
+          example: Rolls Especiales
+        nombre:
+          type: string
+          example: Acevichado Roll (10 cortes)
+        descripcion:
+          type: string
+          example: Roll de salmón con palta y salsa acevichada.
+        precio:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: Precio base en CLP; los extras se suman por unidad.
+        disponible:
+          type: boolean
+        extras:
+          type: array
+          items:
+            $ref: '#/components/schemas/Extra'
+        extra_ids:
+          type: array
+          description: IDs de los extras asociados al producto.
+          items:
+            type: integer
+            minimum: 1
+
+    ProductoRequest:
+      type: object
+      required: [categoria_id, nombre, precio]
+      properties:
+        categoria_id:
+          type: integer
+          minimum: 1
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 80
+          example: Acevichado Roll (10 cortes)
+        descripcion:
+          type: string
+          maxLength: 300
+          default: ''
+        precio:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: Precio base en CLP (entero, sin decimales).
+          example: 6990
+        extra_ids:
+          type: array
+          description: |
+            IDs de extras a asociar. Al crear, si se omite, el producto queda sin extras.
+            Al editar, si se omite, se conservan los extras actuales; si se envía, reemplaza
+            la lista completa (puede ser vacía).
+          items:
+            type: integer
+            minimum: 1
+
+    ProductoResponse:
+      type: object
+      required: [ok, message, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+          example: Producto creado correctamente.
+        data:
+          type: object
+          required: [producto]
+          properties:
+            producto:
+              $ref: '#/components/schemas/Producto'
+
+    PedidoItemExtra:
+      type: object
+      required: [id, extra_id, nombre_extra, precio_unitario]
+      properties:
+        id:
+          type: integer
+          description: ID de la fila de extra congelada en el pedido.
+        extra_id:
+          type: integer
+        nombre_extra:
+          type: string
+          example: Queso Crema
+        precio_unitario:
+          type: integer
+          description: Precio histórico del extra en CLP al momento de la venta.
+
+    PedidoItem:
+      type: object
+      required: [id, producto_id, producto_nombre, cantidad, precio_unitario, subtotal, extras]
+      properties:
+        id:
+          type: integer
+        producto_id:
+          type: integer
+        producto_nombre:
+          type: string
+          example: Acevichado Roll (10 cortes)
+        cantidad:
+          type: integer
+          minimum: 1
+        precio_unitario:
+          type: integer
+          description: Precio histórico del producto en CLP al momento de la venta (sin extras).
+        subtotal:
+          type: integer
+          description: '(precio_unitario + extras por unidad) * cantidad, en CLP.'
+        extras:
+          type: array
+          items:
+            $ref: '#/components/schemas/PedidoItemExtra'
+
+    Pedido:
+      type: object
+      required:
+        - id
+        - numero_orden
+        - cliente_nombre
+        - cliente_telefono
+        - tipo_entrega
+        - direccion_entrega
+        - costo_envio
+        - total
+        - metodo_pago
+        - pagado
+        - monto_pagado
+        - vuelto
+        - estado
+        - notas
+        - creado_en
+        - items
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        numero_orden:
+          type: integer
+          minimum: 1
+          description: Correlativo diario del pedido.
+        cliente_nombre:
+          type: string
+          example: Cliente
+        cliente_telefono:
+          type: string
+          example: '+56912345678'
+        tipo_entrega:
+          $ref: '#/components/schemas/TipoEntrega'
+        direccion_entrega:
+          type: string
+          example: Av. Providencia 123
+        costo_envio:
+          type: integer
+          minimum: 0
+          example: 2000
+        total:
+          type: integer
+          minimum: 0
+          description: Total del pedido en CLP calculado por el servidor.
+        metodo_pago:
+          $ref: '#/components/schemas/MetodoPago'
+        pagado:
+          type: boolean
+        monto_pagado:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Efectivo recibido cuando se registra monto pagado; puede ser `null`.
+        vuelto:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Vuelto calculado por el servidor; puede ser `null`.
+        estado:
+          $ref: '#/components/schemas/PedidoEstado'
+        notas:
+          type: string
+          example: Sin cebollín
+        creado_en:
+          $ref: '#/components/schemas/LocalDateTime'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PedidoItem'
+
+    NuevoPedidoItem:
+      type: object
+      required: [producto_id, cantidad]
+      properties:
+        producto_id:
+          type: integer
+          minimum: 1
+        cantidad:
+          type: integer
+          minimum: 1
+          maximum: 100
+        extra_ids:
+          type: array
+          description: Extras asociados al producto. Se deduplican y ordenan; deben estar asociados al producto y disponibles.
+          items:
+            type: integer
+            minimum: 1
+
+    NuevoPedidoRequest:
+      type: object
+      required: [tipo_entrega, items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: |
+            Líneas del pedido. Las líneas repetidas con el mismo producto y extras se
+            fusionan; la cantidad total por producto no puede superar 100.
+          items:
+            $ref: '#/components/schemas/NuevoPedidoItem'
+        tipo_entrega:
+          $ref: '#/components/schemas/TipoEntrega'
+        cliente_nombre:
+          type: string
+          maxLength: 80
+          default: Cliente
+          example: Juan Pérez
+        cliente_telefono:
+          type: string
+          maxLength: 20
+          pattern: '^[0-9+()\-\s]+$'
+          example: '+56912345678'
+        direccion_entrega:
+          type: string
+          maxLength: 200
+          description: Obligatoria para `delivery` (mínimo 5 caracteres); se ignora en `retiro` y `local`.
+          example: Av. Providencia 123
+        costo_envio:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+          description: Solo aplica a `delivery`; se ignora en otros tipos de entrega.
+        metodo_pago:
+          $ref: '#/components/schemas/MetodoPago'
+        pagado:
+          type: boolean
+          default: false
+        monto_pagado:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: |
+            Monto recibido en efectivo. Si se envía, no puede ser menor al total y el
+            servidor calcula el vuelto. Solo se guarda cuando el método de pago es `efectivo`.
+        notas:
+          type: string
+          maxLength: 500
+          example: Sin cebollín
+
+    ActualizarPagoRequest:
+      type: object
+      description: Debe incluir al menos uno de los campos.
+      properties:
+        pagado:
+          type: boolean
+        metodo_pago:
+          $ref: '#/components/schemas/MetodoPago'
+        monto_pagado:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Si el método final es `efectivo`, se calcula el vuelto contra el total del pedido.
+
+    PedidosListResponse:
+      type: object
+      required: [ok, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [pedidos]
+          properties:
+            pedidos:
+              type: array
+              items:
+                $ref: '#/components/schemas/Pedido'
+
+    Insumo:
+      type: object
+      required: [id, nombre, unidad, stock_actual, stock_minimo, activo, actualizado_en, stock_bajo]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        nombre:
+          type: string
+          example: Salmón
+        unidad:
+          $ref: '#/components/schemas/UnidadInsumo'
+        stock_actual:
+          type: number
+          minimum: 0
+          example: 1500
+        stock_minimo:
+          type: number
+          minimum: 0
+          example: 500
+        activo:
+          type: boolean
+        actualizado_en:
+          $ref: '#/components/schemas/LocalDateTime'
+        stock_bajo:
+          type: boolean
+          description: Verdadero cuando `stock_actual <= stock_minimo`.
+
+    CrearInsumoRequest:
+      type: object
+      required: [nombre, unidad]
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 80
+          example: Salmón
+        unidad:
+          $ref: '#/components/schemas/UnidadInsumo'
+        stock_actual:
+          type: number
+          minimum: 0
+          default: 0
+        stock_minimo:
+          type: number
+          minimum: 0
+          default: 0
+
+    ActualizarInsumoRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 80
+        unidad:
+          $ref: '#/components/schemas/UnidadInsumo'
+        stock_minimo:
+          type: number
+          minimum: 0
+        activo:
+          type: boolean
+
+    InsumoResponse:
+      type: object
+      required: [ok, message, data]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        message:
+          type: string
+          example: Insumo creado correctamente.
+        data:
+          type: object
+          required: [insumo]
+          properties:
+            insumo:
+              $ref: '#/components/schemas/Insumo'
+
+    MovimientoInsumo:
+      type: object
+      required: [id, insumo_id, tipo, cantidad, motivo, usuario_id, usuario_nombre, creado_en]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        insumo_id:
+          type: integer
+          minimum: 1
+        tipo:
+          type: string
+          enum: [entrada, salida, ajuste]
+        cantidad:
+          type: number
+          description: |
+            Para `entrada` y `salida`, magnitud del movimiento (mayor a 0). Para `ajuste`,
+            el nuevo stock actual (mayor o igual a 0).
+        motivo:
+          type: string
+          example: Compra proveedor
+        usuario_id:
+          type: integer
+          minimum: 1
+        usuario_nombre:
+          type: string
+          nullable: true
+        creado_en:
+          $ref: '#/components/schemas/LocalDateTime'
+
+    MovimientoInsumoRequest:
+      type: object
+      required: [tipo, cantidad]
+      properties:
+        tipo:
+          type: string
+          enum: [entrada, salida, ajuste]
+        cantidad:
+          type: number
+          description: |
+            `entrada`/`salida`: mayor a 0. `ajuste`: mayor o igual a 0 (fija el stock actual).
+        motivo:
+          type: string
+          maxLength: 300
+          default: ''
+          example: Compra proveedor
+
+    Turno:
+      type: object
+      required:
+        - id
+        - usuario_apertura_id
+        - monto_inicial
+        - total_ventas_efectivo
+        - total_ingresos
+        - total_egresos
+        - efectivo_esperado
+        - estado
+        - observaciones
+        - abierto_en
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        usuario_apertura_id:
+          type: integer
+          minimum: 1
+        usuario_cierre_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: "`null` mientras el turno está abierto."
+        monto_inicial:
+          type: integer
+          minimum: 0
+          description: Efectivo inicial en CLP.
+        total_ventas_efectivo:
+          type: integer
+          minimum: 0
+          description: Ventas en efectivo cobradas (no canceladas) desde la apertura.
+        total_ingresos:
+          type: integer
+          minimum: 0
+        total_egresos:
+          type: integer
+          minimum: 0
+        efectivo_esperado:
+          type: integer
+          description: 'monto_inicial + total_ventas_efectivo + total_ingresos - total_egresos.'
+        efectivo_contado:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Solo presente al cerrar el turno.
+        diferencia:
+          type: integer
+          nullable: true
+          description: 'efectivo_contado - efectivo_esperado; puede ser negativa. `null` mientras está abierto.'
+        estado:
+          type: string
+          enum: [abierta, cerrada]
+        observaciones:
+          type: string
+          example: Turno mañana
+        abierto_en:
+          $ref: '#/components/schemas/LocalDateTime'
+        cerrado_en:
+          type: string
+          nullable: true
+          description: "Fecha/hora local de cierre (`AAAA-MM-DD HH:MM:SS`); `null` mientras el turno está abierto."
+          example: '2026-12-19 18:00:00'
+
+    AbrirCajaRequest:
+      type: object
+      required: [monto_inicial]
+      properties:
+        monto_inicial:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+          description: Efectivo inicial en CLP (entero, sin decimales).
+          example: 50000
+        observaciones:
+          type: string
+          maxLength: 500
+          default: ''
+          example: Turno mañana
+
+    CerrarCajaRequest:
+      type: object
+      required: [efectivo_contado]
+      properties:
+        efectivo_contado:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+          description: Efectivo contado físicamente al cierre, en CLP.
+          example: 62000
+        observaciones:
+          type: string
+          maxLength: 500
+          description: Si se omite, conserva las observaciones de la apertura.
+          example: Cierre sin novedad
+
+    MovimientoCaja:
+      type: object
+      required: [id, turno_id, usuario_id, tipo, monto, motivo, creado_en]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        turno_id:
+          type: integer
+          minimum: 1
+        usuario_id:
+          type: integer
+          minimum: 1
+        tipo:
+          type: string
+          enum: [ingreso, egreso]
+        monto:
+          type: integer
+          minimum: 1
+          description: Monto del movimiento en CLP.
+        motivo:
+          type: string
+          example: Cambio extra
+        creado_en:
+          $ref: '#/components/schemas/LocalDateTime'
+
+    MovimientoCajaRequest:
+      type: object
+      required: [tipo, monto, motivo]
+      properties:
+        tipo:
+          type: string
+          enum: [ingreso, egreso]
+        monto:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+          example: 10000
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Cambio extra
+
+    ResumenVentas:
+      type: object
+      required:
+        - fecha
+        - pedidos_validos
+        - pedidos_cancelados
+        - total_vendido
+        - total_envios
+        - total_cobrado
+        - porMetodoPago
+        - porTipoEntrega
+      properties:
+        fecha:
+          type: string
+          format: date
+          example: '2026-12-19'
+        pedidos_validos:
+          type: integer
+          minimum: 0
+        pedidos_cancelados:
+          type: integer
+          minimum: 0
+        total_vendido:
+          type: integer
+          minimum: 0
+        total_envios:
+          type: integer
+          minimum: 0
+        total_cobrado:
+          type: integer
+          minimum: 0
+          description: Suma de pedidos válidos marcados como pagados.
+        porMetodoPago:
+          type: array
+          items:
+            type: object
+            required: [metodo_pago, cantidad, total]
+            properties:
+              metodo_pago:
+                $ref: '#/components/schemas/MetodoPago'
+              cantidad:
+                type: integer
+                minimum: 0
+              total:
+                type: integer
+                minimum: 0
+        porTipoEntrega:
+          type: array
+          items:
+            type: object
+            required: [tipo_entrega, cantidad, total, costo_envio]
+            properties:
+              tipo_entrega:
+                $ref: '#/components/schemas/TipoEntrega'
+              cantidad:
+                type: integer
+                minimum: 0
+              total:
+                type: integer
+                minimum: 0
+              costo_envio:
+                type: integer
+                minimum: 0
+
+    TopProductos:
+      type: object
+      required: [desde, hasta, limite, productos]
+      properties:
+        desde:
+          type: string
+          format: date
+        hasta:
+          type: string
+          format: date
+        limite:
+          type: integer
+          minimum: 1
+          maximum: 50
+        productos:
+          type: array
+          items:
+            type: object
+            required: [producto_id, cantidad, ingresos]
+            properties:
+              producto_id:
+                type: integer
+              cantidad:
+                type: integer
+              ingresos:
+                type: integer
+                description: Ingresos por producto sin contar extras, en CLP.
+
+    DashboardReporte:
+      type: object
+      required:
+        - desde
+        - hasta
+        - dias
+        - total_vendido
+        - pedidos_validos
+        - pedidos_cancelados
+        - monto_cancelado
+        - ticket_promedio
+        - total_extras
+        - comparativa
+        - por_metodo_pago
+        - por_tipo_entrega
+        - por_hora
+      properties:
+        desde:
+          type: string
+          format: date
+        hasta:
+          type: string
+          format: date
+        dias:
+          type: integer
+          minimum: 1
+          maximum: 366
+        total_vendido:
+          type: integer
+          minimum: 0
+        pedidos_validos:
+          type: integer
+          minimum: 0
+        pedidos_cancelados:
+          type: integer
+          minimum: 0
+        monto_cancelado:
+          type: integer
+          minimum: 0
+        ticket_promedio:
+          type: integer
+          minimum: 0
+          description: Total vendido dividido por pedidos válidos, redondeado a CLP.
+        total_extras:
+          type: integer
+          minimum: 0
+          description: Ingresos por extras incluidos en el total vendido.
+        comparativa:
+          type: object
+          required: [periodo_anterior, total_anterior, variacion_porcentual]
+          properties:
+            periodo_anterior:
+              type: object
+              required: [desde, hasta]
+              properties:
+                desde:
+                  type: string
+                  format: date
+                hasta:
+                  type: string
+                  format: date
+            total_anterior:
+              type: integer
+              minimum: 0
+            variacion_porcentual:
+              type: number
+              nullable: true
+              description: Variación porcentual con un decimal; `null` si el periodo anterior no tuvo ventas.
+        por_metodo_pago:
+          type: array
+          items:
+            type: object
+            required: [metodo_pago, pedidos, total]
+            properties:
+              metodo_pago:
+                $ref: '#/components/schemas/MetodoPago'
+              pedidos:
+                type: integer
+                minimum: 0
+              total:
+                type: integer
+                minimum: 0
+        por_tipo_entrega:
+          type: array
+          items:
+            type: object
+            required: [tipo_entrega, pedidos, total]
+            properties:
+              tipo_entrega:
+                $ref: '#/components/schemas/TipoEntrega'
+              pedidos:
+                type: integer
+                minimum: 0
+              total:
+                type: integer
+                minimum: 0
+        por_hora:
+          type: array
+          description: Siempre 24 elementos (hora 0 a 23), incluidas las horas sin movimiento.
+          minItems: 24
+          maxItems: 24
+          items:
+            type: object
+            required: [hora, pedidos, total]
+            properties:
+              hora:
+                type: integer
+                minimum: 0
+                maximum: 23
+              pedidos:
+                type: integer
+                minimum: 0
+              total:
+                type: integer
+                minimum: 0
+
+    ProductosExtrasReporte:
+      type: object
+      required: [desde, hasta, limite, top_productos, por_categoria, top_extras]
+      properties:
+        desde:
+          type: string
+          format: date
+        hasta:
+          type: string
+          format: date
+        limite:
+          type: integer
+          minimum: 1
+          maximum: 50
+        top_productos:
+          type: array
+          items:
+            type: object
+            required: [id, nombre, categoria, cantidad, ingresos]
+            properties:
+              id:
+                type: integer
+              nombre:
+                type: string
+              categoria:
+                type: string
+              cantidad:
+                type: integer
+              ingresos:
+                type: integer
+                description: Ingresos de producto sin contar extras, en CLP.
+        por_categoria:
+          type: array
+          items:
+            type: object
+            required: [categoria, cantidad, ingresos]
+            properties:
+              categoria:
+                type: string
+              cantidad:
+                type: integer
+              ingresos:
+                type: integer
+        top_extras:
+          type: array
+          items:
+            type: object
+            required: [nombre_extra, cantidad, ingresos]
+            properties:
+              nombre_extra:
+                type: string
+              cantidad:
+                type: integer
+              ingresos:
+                type: integer
+
+    OperacionReporte:
+      type: object
+      required: [desde, hasta, caja, movimientos_insumos]
+      properties:
+        desde:
+          type: string
+          format: date
+        hasta:
+          type: string
+          format: date
+        caja:
+          type: object
+          required: [turnos_cerrados, total_diferencia, turnos_con_faltante, turnos_con_sobrante, turnos]
+          properties:
+            turnos_cerrados:
+              type: integer
+              minimum: 0
+            total_diferencia:
+              type: integer
+              description: Suma de diferencias de los turnos cerrados (puede ser negativa).
+            turnos_con_faltante:
+              type: integer
+              minimum: 0
+            turnos_con_sobrante:
+              type: integer
+              minimum: 0
+            turnos:
+              type: array
+              items:
+                type: object
+                required:
+                  - id
+                  - abierto_en
+                  - cerrado_en
+                  - usuario_apertura
+                  - usuario_cierre
+                  - monto_inicial
+                  - total_ventas_efectivo
+                  - total_ingresos
+                  - total_egresos
+                  - efectivo_esperado
+                  - efectivo_contado
+                  - diferencia
+                  - observaciones
+                properties:
+                  id:
+                    type: integer
+                  abierto_en:
+                    $ref: '#/components/schemas/LocalDateTime'
+                  cerrado_en:
+                    $ref: '#/components/schemas/LocalDateTime'
+                  usuario_apertura:
+                    type: string
+                    nullable: true
+                  usuario_cierre:
+                    type: string
+                    nullable: true
+                  monto_inicial:
+                    type: integer
+                  total_ventas_efectivo:
+                    type: integer
+                  total_ingresos:
+                    type: integer
+                  total_egresos:
+                    type: integer
+                  efectivo_esperado:
+                    type: integer
+                  efectivo_contado:
+                    type: integer
+                    nullable: true
+                  diferencia:
+                    type: integer
+                    nullable: true
+                  observaciones:
+                    type: string
+        movimientos_insumos:
+          type: object
+          required: [resumen, top_salidas]
+          properties:
+            resumen:
+              type: array
+              description: Siempre incluye los tres tipos (entrada, salida, ajuste).
+              items:
+                type: object
+                required: [tipo, movimientos]
+                properties:
+                  tipo:
+                    type: string
+                    enum: [entrada, salida, ajuste]
+                  movimientos:
+                    type: integer
+                    minimum: 0
+            top_salidas:
+              type: array
+              items:
+                type: object
+                required: [insumo_id, nombre, unidad, movimientos, cantidad]
+                properties:
+                  insumo_id:
+                    type: integer
+                  nombre:
+                    type: string
+                  unidad:
+                    $ref: '#/components/schemas/UnidadInsumo'
+                  movimientos:
+                    type: integer
+                    minimum: 0
+                  cantidad:
+                    type: number
+                    description: Suma de cantidades de las salidas del insumo en el rango.
+
+    Backup:
+      type: object
+      required: [nombre, tamano, creado_en, automatico]
+      properties:
+        nombre:
+          type: string
+          example: backup-2026-12-22T15-30-00-000Z.db
+        tamano:
+          type: integer
+          minimum: 0
+          description: Tamaño del archivo en bytes.
+        creado_en:
+          type: string
+          format: date-time
+          description: Fecha de modificación del archivo en ISO 8601.
+        automatico:
+          type: boolean
+          description: Verdadero para respaldos automáticos (`auto-*.db`), falsos para los manuales.
