@@ -61,7 +61,7 @@ export function MovimientoModal({ insumo, tipoInicial = 'entrada', onSave, onClo
   };
 
   const inputClass =
-    'w-full px-4 py-3 text-base rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
+    'w-full px-4 py-3 text-base rounded-xl border border-brand-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
 
   return (
     <Modal
@@ -73,7 +73,7 @@ export function MovimientoModal({ insumo, tipoInicial = 'entrada', onSave, onClo
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+            className="btn-touch bg-white border border-brand-200 text-ink-700 hover:bg-brand-50"
           >
             Cancelar
           </button>
@@ -97,15 +97,15 @@ export function MovimientoModal({ insumo, tipoInicial = 'entrada', onSave, onClo
       <form id="movimiento-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error && <Alert type="error">{error}</Alert>}
 
-        <div className="flex items-baseline justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <span className="text-sm font-semibold text-slate-600">Stock actual</span>
-          <span className="text-xl font-extrabold text-slate-900 tabular-nums">
+        <div className="flex items-baseline justify-between gap-3 p-3 rounded-xl bg-cream-100 border border-brand-100">
+          <span className="text-sm font-semibold text-ink-600">Stock actual</span>
+          <span className="text-xl font-extrabold text-ink-900 tabular-nums">
             {formatCantidad(insumo.stock_actual)} {insumo.unidad}
           </span>
         </div>
 
         <div>
-          <div className="block text-sm font-semibold text-slate-700 mb-1.5">Tipo de movimiento</div>
+          <div className="block text-sm font-semibold text-ink-700 mb-1.5">Tipo de movimiento</div>
           <div className="grid grid-cols-3 gap-2">
             {TIPOS.map((t) => (
               <button
@@ -118,7 +118,7 @@ export function MovimientoModal({ insumo, tipoInicial = 'entrada', onSave, onClo
                 className={`py-3 px-2 rounded-xl text-sm font-bold border-2 transition active:scale-[0.97] ${
                   tipo === t.value
                     ? t.className
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                    : 'bg-white text-ink-700 border-brand-100 hover:border-brand-300'
                 }`}
               >
                 {t.label}
@@ -128,7 +128,7 @@ export function MovimientoModal({ insumo, tipoInicial = 'entrada', onSave, onClo
         </div>
 
         <div>
-          <label htmlFor="mov-cantidad" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="mov-cantidad" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Cantidad ({insumo.unidad})
           </label>
           <input
@@ -143,7 +143,7 @@ export function MovimientoModal({ insumo, tipoInicial = 'entrada', onSave, onClo
             placeholder={tipo === 'ajuste' ? 'Stock real contado' : 'Ej: 2.5'}
             className={inputClass}
           />
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-ink-500 mt-1">
             {tipo === 'entrada'
               ? 'Se sumará al stock actual.'
               : tipo === 'salida'
@@ -151,7 +151,7 @@ export function MovimientoModal({ insumo, tipoInicial = 'entrada', onSave, onClo
                 : 'Fijará el stock actual al valor indicado (conteo físico).'}
           </p>
           {nuevoStock !== null && nuevoStock >= 0 && (
-            <p className="text-sm text-slate-700 mt-1.5">
+            <p className="text-sm text-ink-700 mt-1.5">
               Nuevo stock:{' '}
               <strong className="tabular-nums">
                 {formatCantidad(nuevoStock)} {insumo.unidad}
@@ -161,8 +161,8 @@ export function MovimientoModal({ insumo, tipoInicial = 'entrada', onSave, onClo
         </div>
 
         <div>
-          <label htmlFor="mov-motivo" className="block text-sm font-semibold text-slate-700 mb-1.5">
-            Motivo <span className="font-normal text-slate-400">(opcional)</span>
+          <label htmlFor="mov-motivo" className="block text-sm font-semibold text-ink-700 mb-1.5">
+            Motivo <span className="font-normal text-ink-400">(opcional)</span>
           </label>
           <textarea
             id="mov-motivo"

@@ -14,10 +14,10 @@ export function HoraChart({ porHora }) {
 
   return (
     <div className="px-5 py-4">
-      <div className="min-h-[2.5rem] text-sm text-slate-700 mb-2" aria-live="polite">
+      <div className="min-h-[2.5rem] text-sm text-ink-700 mb-2" aria-live="polite">
         {mostrada && mostrada.pedidos > 0 ? (
           <>
-            <strong className="text-slate-900">
+            <strong className="text-ink-900">
               {etiquetaHora(mostrada.hora)} – {etiquetaHora((mostrada.hora + 1) % 24)}
             </strong>
             {' · '}
@@ -30,9 +30,9 @@ export function HoraChart({ porHora }) {
             )}
           </>
         ) : mostrada ? (
-          <span className="text-slate-500">{etiquetaHora(mostrada.hora)}: sin ventas</span>
+          <span className="text-ink-500">{etiquetaHora(mostrada.hora)}: sin ventas</span>
         ) : (
-          <span className="text-slate-500">Sin ventas en el periodo.</span>
+          <span className="text-ink-500">Sin ventas en el periodo.</span>
         )}
       </div>
 
@@ -55,7 +55,7 @@ export function HoraChart({ porHora }) {
                 <span
                   className={`block w-full rounded-t transition-colors ${
                     h.total === 0
-                      ? 'bg-slate-100 h-px'
+                      ? 'bg-cream-200 h-px'
                       : esPunta
                         ? 'bg-brand-600'
                         : 'bg-brand-200 group-hover:bg-brand-500 group-focus-visible:bg-brand-500'
@@ -66,7 +66,7 @@ export function HoraChart({ porHora }) {
             );
           })}
         </div>
-        <div className="flex gap-1 min-w-[28rem] mt-1.5 text-[10px] text-slate-500 tabular-nums">
+        <div className="flex gap-1 min-w-[28rem] mt-1.5 text-[10px] text-ink-500 tabular-nums">
           {porHora.map((h) => (
             <span key={h.hora} className="flex-1 text-center">
               {h.hora % 3 === 0 ? pad2(h.hora) : ''}

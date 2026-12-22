@@ -168,16 +168,16 @@ export function CatalogoPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Catálogo</h1>
-          <p className="text-sm text-slate-600">Categorías, productos, extras, precios y disponibilidad del menú.</p>
+          <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">Catálogo</h1>
+          <p className="text-sm font-semibold text-ink-500">Categorías, productos, extras, precios y disponibilidad del menú.</p>
         </div>
         <button
           type="button"
           onClick={loadAll}
           disabled={loading}
-          className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+          className="btn-touch btn-ghost"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           Actualizar
         </button>
       </div>
@@ -193,7 +193,7 @@ export function CatalogoPage() {
         </Alert>
       )}
 
-      <div role="tablist" className="inline-flex p-1 bg-slate-200 rounded-2xl">
+      <div role="tablist" aria-label="Secciones del catálogo" className="inline-flex rounded-2xl border-2 border-brand-100 bg-white p-1.5 shadow-card">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -201,8 +201,10 @@ export function CatalogoPage() {
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`px-6 py-3 rounded-xl text-sm font-bold transition-colors ${
-              tab === t.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            className={`rounded-xl px-6 py-2.5 text-sm font-extrabold transition-all duration-150 ${
+              tab === t.id
+                ? 'bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-[0_10px_18px_-10px_rgba(225,29,63,0.8)]'
+                : 'text-ink-600 hover:bg-brand-50 hover:text-brand-700'
             }`}
           >
             {t.label}
@@ -211,7 +213,10 @@ export function CatalogoPage() {
       </div>
 
       {loading && categorias.length === 0 && productos.length === 0 && extras.length === 0 ? (
-        <div className="py-16 text-center text-slate-500">Cargando catálogo...</div>
+        <div className="flex flex-col items-center justify-center gap-3 py-16 font-extrabold text-ink-500">
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+          Cargando catálogo...
+        </div>
       ) : tab === 'productos' ? (
         <ProductosPanel
           categorias={categorias}

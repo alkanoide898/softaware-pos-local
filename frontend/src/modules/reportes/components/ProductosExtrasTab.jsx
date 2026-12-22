@@ -8,7 +8,7 @@ function SortToggle({ value, onChange }) {
     { id: 'ingresos', label: 'Por ingresos' },
   ];
   return (
-    <div role="radiogroup" aria-label="Ordenar productos" className="inline-flex rounded-xl bg-slate-100 p-1">
+    <div role="radiogroup" aria-label="Ordenar productos" className="inline-flex rounded-xl bg-cream-200 p-1">
       {opts.map((o) => (
         <button
           key={o.id}
@@ -17,7 +17,7 @@ function SortToggle({ value, onChange }) {
           aria-checked={value === o.id}
           onClick={() => onChange(o.id)}
           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-            value === o.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            value === o.id ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-600 hover:text-ink-900'
           }`}
         >
           {o.label}
@@ -37,21 +37,21 @@ export function ProductosExtrasTab({ data }) {
   }, [data.top_productos, orden]);
 
   const columnasProductos = [
-    { key: 'pos', label: '#', render: (r) => <span className="text-slate-400 font-bold">{r.pos}</span> },
-    { key: 'nombre', label: 'Producto', render: (r) => <span className="font-semibold text-slate-900">{r.nombre}</span> },
-    { key: 'categoria', label: 'Categoría', render: (r) => <span className="text-slate-600">{r.categoria}</span> },
+    { key: 'pos', label: '#', render: (r) => <span className="text-ink-400 font-bold">{r.pos}</span> },
+    { key: 'nombre', label: 'Producto', render: (r) => <span className="font-semibold text-ink-900">{r.nombre}</span> },
+    { key: 'categoria', label: 'Categoría', render: (r) => <span className="text-ink-600">{r.categoria}</span> },
     {
       key: 'cantidad',
       label: 'Cantidad',
       align: 'right',
-      render: (r) => <span className={orden === 'cantidad' ? 'font-extrabold text-slate-900' : ''}>{r.cantidad}</span>,
+      render: (r) => <span className={orden === 'cantidad' ? 'font-extrabold text-ink-900' : ''}>{r.cantidad}</span>,
     },
     {
       key: 'ingresos',
       label: 'Ingresos',
       align: 'right',
       render: (r) => (
-        <span className={orden === 'ingresos' ? 'font-extrabold text-slate-900' : ''}>{formatCLP(r.ingresos)}</span>
+        <span className={orden === 'ingresos' ? 'font-extrabold text-ink-900' : ''}>{formatCLP(r.ingresos)}</span>
       ),
     },
   ];

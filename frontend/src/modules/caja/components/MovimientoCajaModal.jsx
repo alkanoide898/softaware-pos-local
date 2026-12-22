@@ -8,7 +8,7 @@ const TIPOS = [
 ];
 
 const inputClass =
-  'w-full px-4 py-3 text-base rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
+  'w-full px-4 py-3 text-base rounded-xl border border-brand-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
 
 /** Modal para registrar un ingreso o egreso de efectivo en el turno abierto. */
 export function MovimientoCajaModal({ onSave, onClose }) {
@@ -49,7 +49,7 @@ export function MovimientoCajaModal({ onSave, onClose }) {
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+            className="btn-touch bg-white border border-brand-200 text-ink-700 hover:bg-brand-50"
           >
             Cancelar
           </button>
@@ -74,7 +74,7 @@ export function MovimientoCajaModal({ onSave, onClose }) {
               type="button"
               onClick={() => setTipo(t.value)}
               className={`py-3 rounded-xl text-sm font-bold border-2 transition active:scale-[0.97] ${
-                tipo === t.value ? t.className : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                tipo === t.value ? t.className : 'bg-white text-ink-700 border-brand-100 hover:border-brand-300'
               }`}
             >
               {t.label}
@@ -83,7 +83,7 @@ export function MovimientoCajaModal({ onSave, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="mc-monto" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="mc-monto" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Monto (CLP)
           </label>
           <input
@@ -100,7 +100,7 @@ export function MovimientoCajaModal({ onSave, onClose }) {
         </div>
 
         <div>
-          <label htmlFor="mc-motivo" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="mc-motivo" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Motivo
           </label>
           <textarea

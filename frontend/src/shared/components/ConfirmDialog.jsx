@@ -16,13 +16,8 @@ export function ConfirmDialog({
       title={title}
       onClose={busy ? () => {} : onCancel}
       footer={
-        <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
-          >
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onCancel} disabled={busy} className="btn-touch btn-ghost">
             {cancelLabel}
           </button>
           <button
@@ -30,7 +25,9 @@ export function ConfirmDialog({
             onClick={onConfirm}
             disabled={busy}
             className={`btn-touch text-white ${
-              danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand-600 hover:bg-brand-700'
+              danger
+                ? 'bg-gradient-to-b from-rose-500 to-rose-600 shadow-[0_14px_28px_-12px_rgba(225,29,72,0.55)] hover:from-rose-600 hover:to-rose-700'
+                : 'btn-primary'
             }`}
           >
             {busy ? 'Procesando...' : confirmLabel}
@@ -38,7 +35,7 @@ export function ConfirmDialog({
         </div>
       }
     >
-      <p className="text-slate-700">{message}</p>
+      <p className="font-medium leading-relaxed text-ink-700">{message}</p>
     </Modal>
   );
 }

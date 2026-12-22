@@ -28,19 +28,11 @@ export function ExtraPickerModal({ producto, onConfirm, onClose }) {
       title={`Extras para ${producto.nombre}`}
       onClose={onClose}
       footer={
-        <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
-          >
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className="btn-touch btn-ghost">
             Cancelar
           </button>
-          <button
-            type="button"
-            onClick={handleConfirm}
-            className="btn-touch bg-brand-600 hover:bg-brand-700 text-white"
-          >
+          <button type="button" onClick={handleConfirm} className="btn-touch btn-primary">
             Agregar al pedido
           </button>
         </div>
@@ -48,8 +40,12 @@ export function ExtraPickerModal({ producto, onConfirm, onClose }) {
     >
       <div className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-sm text-slate-600">Elige los extras que quieras agregar:</span>
-          <span className="font-bold text-slate-900 whitespace-nowrap">{formatCLP(producto.precio)}</span>
+          <span className="text-sm font-semibold text-ink-500">
+            Elige los extras que quieras agregar:
+          </span>
+          <span className="whitespace-nowrap font-extrabold text-ink-900">
+            {formatCLP(producto.precio)}
+          </span>
         </div>
 
         <ul className="space-y-2">
@@ -58,20 +54,20 @@ export function ExtraPickerModal({ producto, onConfirm, onClose }) {
             return (
               <li key={extra.id}>
                 <label
-                  className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border-2 cursor-pointer select-none transition-colors ${
+                  className={`flex cursor-pointer select-none items-center gap-3 rounded-2xl border-2 px-4 py-3.5 transition-colors ${
                     checked
-                      ? 'border-brand-500 bg-brand-50/60'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      ? 'border-brand-500 bg-brand-50/70'
+                      : 'border-brand-100 bg-white hover:border-brand-200 hover:bg-cream-50'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggle(extra.id)}
-                    className="w-6 h-6 accent-brand-600"
+                    className="h-6 w-6 accent-brand-600"
                   />
-                  <span className="flex-1 font-semibold text-slate-900">{extra.nombre}</span>
-                  <span className="text-sm font-bold text-brand-700 whitespace-nowrap">
+                  <span className="flex-1 font-extrabold text-ink-900">{extra.nombre}</span>
+                  <span className="whitespace-nowrap text-sm font-extrabold text-brand-700">
                     + {formatCLP(extra.precio)}
                   </span>
                 </label>
@@ -81,8 +77,8 @@ export function ExtraPickerModal({ producto, onConfirm, onClose }) {
         </ul>
 
         {selectedIds.length > 0 && (
-          <p className="text-sm text-slate-600 text-right">
-            Extras seleccionados: <strong>{formatCLP(totalExtras)}</strong>
+          <p className="text-right text-sm font-semibold text-ink-600">
+            Extras seleccionados: <strong className="text-ink-900">{formatCLP(totalExtras)}</strong>
           </p>
         )}
       </div>

@@ -46,7 +46,7 @@ export function ExtraFormModal({ extra, onSave, onClose }) {
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+            className="btn-touch bg-white border border-brand-200 text-ink-700 hover:bg-brand-50"
           >
             Cancelar
           </button>
@@ -65,7 +65,7 @@ export function ExtraFormModal({ extra, onSave, onClose }) {
         {error && <Alert type="error">{error}</Alert>}
 
         <div>
-          <label htmlFor="extra-nombre" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="extra-nombre" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Nombre
           </label>
           <input
@@ -76,12 +76,12 @@ export function ExtraFormModal({ extra, onSave, onClose }) {
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Ej: Palta extra"
-            className="w-full px-4 py-3 text-base rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none"
+            className="w-full px-4 py-3 text-base rounded-xl border border-brand-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none"
           />
         </div>
 
         <div>
-          <label htmlFor="extra-precio" className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor="extra-precio" className="block text-sm font-semibold text-ink-700 mb-1.5">
             Precio adicional (CLP)
           </label>
           <input
@@ -93,10 +93,10 @@ export function ExtraFormModal({ extra, onSave, onClose }) {
             value={precio}
             onChange={(e) => setPrecio(e.target.value)}
             placeholder="Ej: 1000"
-            className="w-full px-4 py-3 text-base rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none"
+            className="w-full px-4 py-3 text-base rounded-xl border border-brand-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none"
           />
           {precioValido && (
-            <p className="text-sm text-slate-600 mt-1">
+            <p className="text-sm text-ink-600 mt-1">
               Se sumará <strong>{formatCLP(precioNumber)}</strong> al producto.
             </p>
           )}

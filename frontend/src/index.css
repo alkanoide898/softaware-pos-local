@@ -3,15 +3,100 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    @apply bg-cream-100 text-ink-900 antialiased;
+    font-family: 'Nunito Variable', 'Nunito', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-image:
+      radial-gradient(circle at 8% 0%, rgba(255, 199, 207, 0.45), transparent 34rem),
+      radial-gradient(circle at 100% 8%, rgba(255, 225, 196, 0.8), transparent 30rem);
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5 {
+    @apply font-display tracking-tight;
+  }
+
+  ::selection {
+    @apply bg-brand-600 text-white;
+  }
+
+  :where(a, button, [role='button'], [role='tab']):focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-cream-50;
   }
 }
 
 /* Botones táctiles grandes pensados para uso intensivo en hora punta (caja y tablet de cocina) */
 @layer components {
   .btn-touch {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-base font-semibold transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none select-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-base font-extrabold transition-all duration-150 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none select-none;
+  }
+
+  /* Botón principal de marca: rojo cereza con volumen suave */
+  .btn-primary {
+    @apply bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-pop hover:from-brand-600 hover:to-brand-700;
+  }
+
+  /* Botón secundario sobre fondos claros */
+  .btn-ghost {
+    @apply border-2 border-brand-100 bg-white text-ink-700 hover:border-brand-200 hover:bg-brand-50;
+  }
+
+  /* Campos de formulario coherentes en todo el sistema */
+  .field {
+    @apply w-full rounded-2xl border-2 border-brand-100 bg-white px-4 py-3 text-base font-semibold text-ink-900 outline-none transition placeholder:font-medium placeholder:text-ink-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
+  }
+
+  /* Tarjeta blanca con borde cálido */
+  .surface {
+    @apply rounded-3xl border-2 border-brand-100 bg-white shadow-card;
+  }
+
+  /* Trama de puntitos para cabeceras de marca */
+  .bg-halftone {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.4px, transparent 1.6px);
+    background-size: 13px 13px;
+  }
+}
+
+/* Scrollbars discretas y cálidas */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #fecdd3;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #fda4af;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Respeta la preferencia de reducir movimiento (accesibilidad) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

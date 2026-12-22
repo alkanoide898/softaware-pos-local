@@ -119,8 +119,8 @@ export function InsumosPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Insumos</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">Insumos</h1>
+          <p className="text-sm font-semibold text-ink-500">
             Control de stock de ingredientes, entradas, salidas/mermas y alertas de nivel crítico.
           </p>
         </div>
@@ -128,9 +128,9 @@ export function InsumosPage() {
           type="button"
           onClick={() => loadAll()}
           disabled={loading}
-          className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+          className="btn-touch btn-ghost"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           Actualizar
         </button>
       </div>
@@ -149,7 +149,10 @@ export function InsumosPage() {
       <StockAlertBanner alertas={alertas.insumos} total={alertas.total} />
 
       {loading && insumos.length === 0 ? (
-        <div className="py-16 text-center text-slate-500">Cargando insumos...</div>
+        <div className="flex flex-col items-center justify-center gap-3 py-16 font-extrabold text-ink-500">
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+          Cargando insumos...
+        </div>
       ) : (
         <InsumosPanel
           insumos={visibles}

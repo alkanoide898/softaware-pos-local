@@ -5,7 +5,7 @@ import { Alert } from '../../../shared/components/Alert';
 import { useAuth } from '../AuthContext';
 
 const inputClass =
-  'w-full px-4 py-3 text-base rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
+  'w-full px-4 py-3 text-base rounded-xl border border-brand-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none';
 
 /** Modal para que cualquier usuario autenticado cambie su propia contraseña. */
 export function ChangePasswordModal({ onClose }) {
@@ -75,7 +75,7 @@ export function ChangePasswordModal({ onClose }) {
           {error && <Alert type="error">{error}</Alert>}
 
           <div>
-            <label htmlFor="cp-actual" className="block text-xs font-semibold text-slate-600 uppercase mb-1">
+            <label htmlFor="cp-actual" className="block text-xs font-semibold text-ink-600 uppercase mb-1">
               Contraseña actual
             </label>
             <input
@@ -91,7 +91,7 @@ export function ChangePasswordModal({ onClose }) {
           </div>
 
           <div>
-            <label htmlFor="cp-nueva" className="block text-xs font-semibold text-slate-600 uppercase mb-1">
+            <label htmlFor="cp-nueva" className="block text-xs font-semibold text-ink-600 uppercase mb-1">
               Nueva contraseña (mín. 6 caracteres)
             </label>
             <input
@@ -107,7 +107,7 @@ export function ChangePasswordModal({ onClose }) {
           </div>
 
           <div>
-            <label htmlFor="cp-confirmar" className="block text-xs font-semibold text-slate-600 uppercase mb-1">
+            <label htmlFor="cp-confirmar" className="block text-xs font-semibold text-ink-600 uppercase mb-1">
               Confirmar nueva contraseña
             </label>
             <input
@@ -125,13 +125,13 @@ export function ChangePasswordModal({ onClose }) {
           <button
             type="button"
             onClick={() => setShowPasswords((v) => !v)}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-brand-700"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-ink-600 hover:text-brand-700"
           >
             {showPasswords ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             {showPasswords ? 'Ocultar contraseñas' : 'Mostrar contraseñas'}
           </button>
 
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ink-500">
             Al cambiar la contraseña se invalidarán tus sesiones abiertas en otros dispositivos.
           </p>
 
@@ -140,7 +140,7 @@ export function ChangePasswordModal({ onClose }) {
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+              className="btn-touch bg-white border border-brand-200 text-ink-700 hover:bg-brand-50"
             >
               Cancelar
             </button>

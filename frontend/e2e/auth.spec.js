@@ -5,7 +5,7 @@ test.describe('Autenticación y permisos por rol', () => {
   test('una ruta protegida sin sesión redirige al login', async ({ page }) => {
     await page.goto('/caja');
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole('heading', { name: 'Sushi POS Local' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Puka y Garu Sushi' })).toBeVisible();
   });
 
   test('credenciales inválidas muestran un error claro y no inician sesión', async ({ page }) => {

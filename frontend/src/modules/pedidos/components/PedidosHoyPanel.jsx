@@ -101,16 +101,16 @@ export function PedidosHoyPanel() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm font-semibold text-ink-500">
           Pedidos de hoy ({pedidos.length}). Se actualiza solo cada {POLL_MS / 1000} segundos.
         </p>
         <button
           type="button"
           onClick={() => load()}
           disabled={loading}
-          className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
+          className="btn-touch btn-ghost"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           Actualizar
         </button>
       </div>
@@ -127,11 +127,11 @@ export function PedidosHoyPanel() {
       )}
 
       {pedidos.length === 0 && !loading ? (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
+        <div className="rounded-[2rem] border-2 border-dashed border-brand-200 bg-white/70 p-10 text-center font-extrabold text-ink-500">
           Todavía no hay pedidos hoy.
         </div>
       ) : (
-        <ul className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+        <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           {pedidos.map((p) => {
             const busy = busyIds.has(p.id);
             const cancelado = p.estado === 'cancelado';
@@ -139,45 +139,49 @@ export function PedidosHoyPanel() {
             return (
               <li
                 key={p.id}
-                className={`bg-white rounded-2xl border shadow-sm p-4 space-y-3 ${
-                  cancelado ? 'border-slate-200 opacity-70' : 'border-slate-200'
+                className={`animate-pop-in space-y-3 rounded-3xl border-2 bg-white p-4 shadow-card ${
+                  cancelado ? 'border-brand-50 opacity-70' : 'border-brand-100'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-2xl font-black text-slate-900">#{p.numero_orden}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-display text-2xl font-bold text-ink-900">
+                        #{p.numero_orden}
+                      </span>
                       <span className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${ESTADO_BADGE[p.estado]}`}>
                         {ESTADO_LABELS[p.estado]}
                       </span>
-                      <span className="text-xs font-semibold text-slate-500">
+                      <span className="text-xs font-bold text-ink-500">
                         {TIPO_ENTREGA_LABELS[p.tipo_entrega]} · {formatHoraCL(p.creado_en)}
                       </span>
                     </div>
-                    <div className="text-sm text-slate-600 mt-0.5">
+                    <div className="mt-0.5 text-sm font-semibold text-ink-600">
                       {p.cliente_nombre}
                       {p.cliente_telefono ? ` · ${p.cliente_telefono}` : ''}
                     </div>
                     {p.tipo_entrega === 'delivery' && p.direccion_entrega && (
-                      <div className="text-sm text-slate-600">📍 {p.direccion_entrega}</div>
+                      <div className="text-sm font-semibold text-ink-600">📍 {p.direccion_entrega}</div>
                     )}
                   </div>
                   <div className="text-right">
-                    <div className="text-xl font-extrabold text-slate-900 tabular-nums">{formatCLP(p.total)}</div>
+                    <div className="text-xl font-extrabold tabular-nums text-ink-900">
+                      {formatCLP(p.total)}
+                    </div>
                     <div
                       className={`text-xs font-bold ${p.pagado ? 'text-emerald-700' : 'text-amber-700'}`}
                     >
                       {p.pagado ? 'Pagado' : 'Pago pendiente'}
                     </div>
                     {p.monto_pagado != null && p.vuelto != null && (
-                      <div className="text-xs text-slate-600 tabular-nums">
+                      <div className="text-xs font-semibold text-ink-500 tabular-nums">
                         Pagó {formatCLP(p.monto_pagado)} · Vuelto {formatCLP(p.vuelto)}
                       </div>
                     )}
                   </div>
                 </div>
 
-                <ul className="text-sm text-slate-700 space-y-1">
+                <ul className="space-y-1 text-sm font-medium text-ink-700">
                   {p.items.map((i) => (
                     <li key={i.id}>
                       <div>
@@ -196,7 +200,7 @@ export function PedidosHoyPanel() {
                   ))}
                 </ul>
                 {p.notas && (
-                  <div className="text-sm bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-amber-900">
+                  <div className="rounded-xl border-2 border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
                     Nota: {p.notas}
                   </div>
                 )}
@@ -208,7 +212,7 @@ export function PedidosHoyPanel() {
                       value={p.metodo_pago}
                       disabled={busy}
                       onChange={(e) => changeMetodo(p, e.target.value)}
-                      className="px-3 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold"
+                      className="rounded-2xl border-2 border-brand-100 bg-white px-3 py-3 text-sm font-extrabold text-ink-700 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
                     >
                       {METODO_PAGO_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>
@@ -223,11 +227,11 @@ export function PedidosHoyPanel() {
                       disabled={busy}
                       className={`btn-touch text-sm ${
                         p.pagado
-                          ? 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
-                          : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                          ? 'btn-ghost'
+                          : 'bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-[0_12px_22px_-12px_rgba(5,150,105,0.7)] hover:from-emerald-600 hover:to-emerald-700'
                       }`}
                     >
-                      <Wallet className="w-4 h-4" />
+                      <Wallet className="h-4 w-4" aria-hidden="true" />
                       {p.pagado ? 'Quitar pago' : 'Marcar pagado'}
                     </button>
 
@@ -236,9 +240,9 @@ export function PedidosHoyPanel() {
                         type="button"
                         onClick={() => entregar(p)}
                         disabled={busy}
-                        className="btn-touch text-sm bg-slate-900 hover:bg-slate-800 text-white"
+                        className="btn-touch bg-ink-900 text-sm text-white hover:bg-ink-800"
                       >
-                        <CheckCircle2 className="w-4 h-4" />
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         Marcar entregado
                       </button>
                     )}
@@ -248,9 +252,9 @@ export function PedidosHoyPanel() {
                         type="button"
                         onClick={() => setConfirmCancel(p)}
                         disabled={busy}
-                        className="btn-touch text-sm bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 sm:ml-auto"
+                        className="btn-touch border-2 border-rose-200 bg-white text-sm text-rose-700 hover:bg-rose-50 sm:ml-auto"
                       >
-                        <Ban className="w-4 h-4" />
+                        <Ban className="h-4 w-4" aria-hidden="true" />
                         Cancelar
                       </button>
                     )}

@@ -15,7 +15,7 @@ function DisponibilidadSwitch({ extra, busy, onToggle }) {
       className={`btn-touch flex-1 text-sm ${
         disponible
           ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-          : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+          : 'bg-brand-100/70 hover:bg-brand-200 text-ink-700'
       }`}
     >
       <span
@@ -32,7 +32,7 @@ export function ExtrasPanel({ extras, busyIds, onCreate, onEdit, onToggleDisponi
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-ink-600">
           Ingredientes extras que se pueden agregar a los productos con costo adicional. Los agotados no
           aparecen al tomar pedidos.
         </p>
@@ -43,7 +43,7 @@ export function ExtrasPanel({ extras, busyIds, onCreate, onEdit, onToggleDisponi
       </div>
 
       {extras.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
+        <div className="bg-white rounded-2xl border border-dashed border-brand-200 p-10 text-center text-ink-500">
           Aún no hay extras. Crea el primero para asignarlo a los productos que lo permitan.
         </div>
       ) : (
@@ -52,14 +52,14 @@ export function ExtrasPanel({ extras, busyIds, onCreate, onEdit, onToggleDisponi
             <li
               key={e.id}
               className={`bg-white rounded-2xl border shadow-sm p-4 flex flex-col gap-3 ${
-                e.disponible ? 'border-slate-200' : 'border-rose-200 bg-rose-50/30'
+                e.disponible ? 'border-brand-100' : 'border-rose-200 bg-rose-50/30'
               }`}
             >
               <div className="flex items-center gap-4">
                 <div className="flex-1 min-w-0">
-                  <div className="font-bold text-slate-900 truncate">{e.nombre}</div>
-                  <div className="text-sm text-slate-600 mt-0.5">
-                    <span className="text-lg font-extrabold text-slate-900">{formatCLP(e.precio)}</span>{' '}
+                  <div className="font-bold text-ink-900 truncate">{e.nombre}</div>
+                  <div className="text-sm text-ink-600 mt-0.5">
+                    <span className="text-lg font-extrabold text-ink-900">{formatCLP(e.precio)}</span>{' '}
                     adicional
                   </div>
                 </div>
@@ -74,7 +74,7 @@ export function ExtrasPanel({ extras, busyIds, onCreate, onEdit, onToggleDisponi
                   type="button"
                   onClick={() => onEdit(e)}
                   aria-label={`Editar ${e.nombre}`}
-                  className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 px-4"
+                  className="btn-touch bg-white border border-brand-200 text-ink-700 hover:bg-brand-50 px-4"
                 >
                   <Pencil className="w-5 h-5" />
                   <span className="hidden sm:inline">Editar</span>

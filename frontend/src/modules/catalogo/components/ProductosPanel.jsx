@@ -16,7 +16,7 @@ function DisponibilidadSwitch({ producto, busy, onToggle }) {
       className={`btn-touch flex-1 text-sm ${
         disponible
           ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-          : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+          : 'bg-brand-100/70 hover:bg-brand-200 text-ink-700'
       }`}
     >
       <span
@@ -47,7 +47,7 @@ export function ProductosPanel({
   });
 
   const selectClass =
-    'px-4 py-3 text-sm font-medium rounded-xl border border-slate-300 bg-white focus:border-brand-600 outline-none';
+    'px-4 py-3 text-sm font-medium rounded-xl border border-brand-200 bg-white focus:border-brand-600 outline-none';
 
   return (
     <section className="space-y-4">
@@ -96,7 +96,7 @@ export function ProductosPanel({
       )}
 
       {visibles.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
+        <div className="bg-white rounded-2xl border border-dashed border-brand-200 p-10 text-center text-ink-500">
           {productos.length === 0
             ? 'Aún no hay productos cargados.'
             : 'Ningún producto coincide con los filtros seleccionados.'}
@@ -107,18 +107,18 @@ export function ProductosPanel({
             <li
               key={p.id}
               className={`bg-white rounded-2xl border shadow-sm p-4 flex flex-col gap-3 ${
-                p.disponible ? 'border-slate-200' : 'border-rose-200 bg-rose-50/30'
+                p.disponible ? 'border-brand-100' : 'border-rose-200 bg-rose-50/30'
               }`}
             >
               <div className="flex-1">
-                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                <div className="text-xs font-semibold text-ink-500 uppercase tracking-wide">
                   {p.categoria_nombre}
                 </div>
-                <div className="font-bold text-slate-900 leading-snug mt-0.5">{p.nombre}</div>
+                <div className="font-bold text-ink-900 leading-snug mt-0.5">{p.nombre}</div>
                 {p.descripcion && (
-                  <p className="text-sm text-slate-600 mt-1 line-clamp-2">{p.descripcion}</p>
+                  <p className="text-sm text-ink-600 mt-1 line-clamp-2">{p.descripcion}</p>
                 )}
-                <div className="text-xl font-extrabold text-slate-900 mt-2">{formatCLP(p.precio)}</div>
+                <div className="text-xl font-extrabold text-ink-900 mt-2">{formatCLP(p.precio)}</div>
               </div>
 
               <div className="flex gap-2">
@@ -131,7 +131,7 @@ export function ProductosPanel({
                   type="button"
                   onClick={() => onEdit(p)}
                   aria-label={`Editar ${p.nombre}`}
-                  className="btn-touch bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 px-4"
+                  className="btn-touch bg-white border border-brand-200 text-ink-700 hover:bg-brand-50 px-4"
                 >
                   <Pencil className="w-5 h-5" />
                   <span className="hidden sm:inline">Editar</span>

@@ -147,8 +147,8 @@ export function ReportesPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Tablero de Decisiones</h1>
-        <p className="text-sm text-slate-600">Ventas, productos, caja e insumos del periodo seleccionado.</p>
+        <h1 className="text-2xl font-bold text-ink-900 sm:text-3xl">Tablero de Decisiones</h1>
+        <p className="text-sm font-semibold text-ink-500">Ventas, productos, caja e insumos del periodo seleccionado.</p>
       </div>
 
       <ReportesToolbar
