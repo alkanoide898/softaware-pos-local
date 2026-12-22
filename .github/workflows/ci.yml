@@ -12,6 +12,9 @@ jobs:
   backend:
     name: Backend (pruebas)
     runs-on: ubuntu-latest
+    env:
+      # backend/.env no se versiona; en CI las pruebas usan este secreto ficticio
+      JWT_SECRET: ci-test-secret-solo-para-pruebas-1234567890abcdef
     defaults:
       run:
         working-directory: backend
